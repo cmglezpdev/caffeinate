@@ -1,0 +1,127 @@
+use caffeinate_core::{ClockFormat, Session, State, Until};
+use caffeinate_desktop::model::{Action, Item, MenuState, Settings, menu_model};
+use chrono::{Local, TimeZone};
+fn now() -> chrono::DateTime<Local> {
+    Local.with_ymd_and_hms(2026, 11, 29, 23, 30, 0).unwrap()
+}
+fn model(state: State, format: ClockFormat) -> caffeinate_desktop::model::MenuModel {
+    menu_model(
+        &MenuState {
+            session: state,
+            error: None,
+        },
+        &Settings,
+        now(),
+        format,
+    )
+}
+fn status(model: &caffeinate_desktop::model::MenuModel) -> &str {
+    match &model.items[0] {
+        Item::Entry {
+            label,
+            enabled: false,
+            ..
+        } => label,
+        _ => panic!("disabled status"),
+    }
+}
+#[test]
+fn idle() {
+    let m = model(State::Idle, ClockFormat::TwelveHour);
+    assert_eq!(status(&m), "Inactive");
+    assert!(!m.active);
+    assert!(matches!(
+        &m.items[5],
+        Item::Entry {
+            action: Some(Action::Stop),
+            enabled: false,
+            ..
+        }
+    ));
+}
+#[test]
+fn indefinite() {
+    let m = model(
+        State::Active(Session {
+            until: Until::Indefinite,
+            keep_display_on: false,
+        }),
+        ClockFormat::TwelveHour,
+    );
+    assert_eq!(status(&m), "Active indefinitely");
+    assert!(m.active);
+}
+#[test]
+fn deadline_and_clock_formats() {
+    let at = now() + chrono::TimeDelta::minutes(42);
+    let state = State::Active(Session {
+        until: Until::At(at),
+        keep_display_on: false,
+    });
+    assert_eq!(
+        status(&model(state.clone(), ClockFormat::TwelveHour)),
+        "Active until 12:12 AM tomorrow (42 min left)"
+    );
+    assert_eq!(
+        status(&model(state, ClockFormat::TwentyFourHour)),
+        "Active until 00:12 tomorrow (42 min left)"
+    );
+}
+#[test]
+fn until_crosses_midnight() {
+    for (format, labels) in [
+        (
+            ClockFormat::TwelveHour,
+            vec![
+                "12:00 AM tomorrow",
+                "1:00 AM tomorrow",
+                "2:00 AM tomorrow",
+                "3:00 AM tomorrow",
+                "4:00 AM tomorrow",
+                "5:00 AM tomorrow",
+            ],
+        ),
+        (
+            ClockFormat::TwentyFourHour,
+            vec![
+                "00:00 tomorrow",
+                "01:00 tomorrow",
+                "02:00 tomorrow",
+                "03:00 tomorrow",
+                "04:00 tomorrow",
+                "05:00 tomorrow",
+            ],
+        ),
+    ] {
+        let m = model(State::Idle, format);
+        let Item::Submenu { items, .. } = &m.items[4] else {
+            panic!("Until submenu")
+        };
+        for (item, expected) in items.iter().zip(labels) {
+            let Item::Entry {
+                label,
+                action: Some(Action::Until(at)),
+                ..
+            } = item
+            else {
+                panic!("deadline action")
+            };
+            assert_eq!(label, expected);
+            assert!(at > &now());
+        }
+        assert_eq!(items.len(), 6);
+    }
+}
+#[test]
+fn acquisition_error_is_visible() {
+    let m = menu_model(
+        &MenuState {
+            session: State::Idle,
+            error: Some("could not prevent sleep: denied".into()),
+        },
+        &Settings,
+        now(),
+        ClockFormat::TwelveHour,
+    );
+    assert!(status(&m).contains("could not prevent sleep: denied"));
+}
