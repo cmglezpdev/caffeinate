@@ -1,3 +1,4 @@
+use crate::settings::Settings;
 use caffeinate_core::{ClockFormat, State, Until, format_deadline};
 use chrono::{DateTime, Local, TimeDelta, Timelike};
 
@@ -7,14 +8,14 @@ pub enum Action {
     ForMinutes(i64),
     Until(DateTime<Local>),
     Stop,
+    ToggleLaunchAtLogin,
+    ToggleKeepDisplayOn,
     Quit,
 }
 
-#[derive(Default)]
-pub struct Settings;
-
 pub struct MenuState {
     pub session: State,
+    pub launch_at_login: bool,
     pub error: Option<String>,
 }
 
@@ -25,6 +26,11 @@ pub enum Item {
         action: Option<Action>,
         enabled: bool,
     },
+    Check {
+        label: String,
+        action: Action,
+        checked: bool,
+    },
     Submenu {
         label: String,
         items: Vec<Item>,
@@ -32,7 +38,7 @@ pub enum Item {
     Separator,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct MenuModel {
     pub active: bool,
     pub items: Vec<Item>,
@@ -48,7 +54,7 @@ fn entry(label: impl Into<String>, action: Action, enabled: bool) -> Item {
 
 pub fn menu_model(
     state: &MenuState,
-    _settings: &Settings,
+    settings: &Settings,
     now: DateTime<Local>,
     clock_format: ClockFormat,
 ) -> MenuModel {
@@ -113,6 +119,17 @@ pub fn menu_model(
                 items: until,
             },
             entry("Turn Off", Action::Stop, active),
+            Item::Separator,
+            Item::Check {
+                label: "Launch at Login".into(),
+                action: Action::ToggleLaunchAtLogin,
+                checked: state.launch_at_login,
+            },
+            Item::Check {
+                label: "Keep Display On".into(),
+                action: Action::ToggleKeepDisplayOn,
+                checked: settings.keep_display_on,
+            },
             Item::Separator,
             entry("Quit", Action::Quit, true),
         ],

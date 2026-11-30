@@ -1,21 +1,34 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use caffeinate_core::{ClockFormat, Command, Engine, Inhibitor, Session, Until, clock_format};
-use caffeinate_desktop::model::{Action, Item, MenuModel, MenuState, Settings, menu_model};
+use caffeinate_core::{
+    ClockFormat, Command, Engine, Inhibitor, Session, State, Until, clock_format,
+};
+use caffeinate_desktop::{
+    model::{Action, Item, MenuModel, MenuState, menu_model},
+    settings::Settings,
+};
 use chrono::{Local, TimeDelta};
-use std::{collections::HashMap, sync::Mutex, time::Duration};
+use std::{collections::HashMap, path::PathBuf, sync::Mutex, time::Duration};
 use tauri::{
     Manager,
-    menu::{IsMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu},
+    menu::{CheckMenuItem, IsMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu},
     tray::TrayIconBuilder,
 };
+use tauri_plugin_autostart::ManagerExt;
 
+enum NativeItem {
+    Plain(MenuItem<tauri::Wry>),
+    Check(CheckMenuItem<tauri::Wry>),
+}
 struct NativeEntry {
-    item: MenuItem<tauri::Wry>,
+    item: NativeItem,
     action: Option<Action>,
 }
 struct Controller {
     engine: Engine<Inhibitor>,
+    settings: Settings,
+    settings_path: PathBuf,
+    launch_at_login: bool,
     error: Option<String>,
     clock: ClockFormat,
     model: MenuModel,
@@ -29,20 +42,35 @@ fn append(
     entries: &mut HashMap<String, NativeEntry>,
 ) -> tauri::Result<()> {
     for item in items {
+        let id = entries.len().to_string();
         match item {
             Item::Entry {
                 label,
                 action,
                 enabled,
             } => {
-                let id = entries.len().to_string();
                 let item = MenuItem::with_id(app, &id, label, *enabled, None::<&str>)?;
                 append_to(&item)?;
                 entries.insert(
                     id,
                     NativeEntry {
-                        item,
+                        item: NativeItem::Plain(item),
                         action: action.clone(),
+                    },
+                );
+            }
+            Item::Check {
+                label,
+                action,
+                checked,
+            } => {
+                let item = CheckMenuItem::with_id(app, &id, label, true, *checked, None::<&str>)?;
+                append_to(&item)?;
+                entries.insert(
+                    id,
+                    NativeEntry {
+                        item: NativeItem::Check(item),
+                        action: Some(action.clone()),
                     },
                 );
             }
@@ -57,49 +85,64 @@ fn append(
     Ok(())
 }
 
-fn leaves(items: &[Item]) -> Vec<(&str, &Option<Action>, bool)> {
-    let mut result = Vec::new();
-    for item in items {
-        match item {
-            Item::Entry {
-                label,
-                action,
-                enabled,
-            } => result.push((label.as_str(), action, *enabled)),
-            Item::Submenu { items, .. } => result.extend(leaves(items)),
-            Item::Separator => {}
-        }
-    }
-    result
+/// The clickable items, in the order `append` numbers them.
+fn leaves(items: &[Item]) -> Vec<&Item> {
+    items
+        .iter()
+        .flat_map(|item| match item {
+            Item::Entry { .. } | Item::Check { .. } => vec![item],
+            Item::Submenu { items, .. } => leaves(items),
+            Item::Separator => vec![],
+        })
+        .collect()
 }
 
 impl Controller {
-    fn refresh(&mut self, app: &tauri::AppHandle) -> tauri::Result<()> {
-        let model = menu_model(
+    fn render(&self) -> MenuModel {
+        menu_model(
             &MenuState {
                 session: self.engine.state(),
+                launch_at_login: self.launch_at_login,
                 error: self.error.clone(),
             },
-            &Settings,
+            &self.settings,
             Local::now(),
             self.clock,
-        );
+        )
+    }
+
+    fn refresh(&mut self, app: &tauri::AppHandle) -> tauri::Result<()> {
+        let model = self.render();
         if model == self.model {
             return Ok(());
         }
         let old = leaves(&self.model.items);
-        for (index, (label, action, enabled)) in leaves(&model.items).into_iter().enumerate() {
+        for (index, new) in leaves(&model.items).into_iter().enumerate() {
+            if new == old[index] {
+                continue;
+            }
             let entry = self
                 .entries
                 .get_mut(&index.to_string())
                 .expect("fixed menu structure");
-            if label != old[index].0 {
-                entry.item.set_text(label)?;
+            match (&entry.item, new) {
+                (
+                    NativeItem::Plain(item),
+                    Item::Entry {
+                        label,
+                        action,
+                        enabled,
+                    },
+                ) => {
+                    item.set_text(label)?;
+                    item.set_enabled(*enabled)?;
+                    entry.action = action.clone();
+                }
+                (NativeItem::Check(item), Item::Check { checked, .. }) => {
+                    item.set_checked(*checked)?;
+                }
+                _ => unreachable!("fixed menu structure"),
             }
-            if enabled != old[index].2 {
-                entry.item.set_enabled(enabled)?;
-            }
-            entry.action = action.clone();
         }
         if model.active != self.model.active {
             let tray = app.tray_by_id("main").expect("tray exists");
@@ -113,33 +156,81 @@ impl Controller {
         Ok(())
     }
 
+    /// The OS flips a check mark on click, even when the change behind it fails.
+    fn restore_check_marks(&self) -> tauri::Result<()> {
+        for (index, item) in leaves(&self.model.items).into_iter().enumerate() {
+            if let (
+                Some(NativeEntry {
+                    item: NativeItem::Check(native),
+                    ..
+                }),
+                Item::Check { checked, .. },
+            ) = (self.entries.get(&index.to_string()), item)
+            {
+                native.set_checked(*checked)?;
+            }
+        }
+        Ok(())
+    }
+
+    fn start(&mut self, until: Until) -> Result<(), String> {
+        let session = Session {
+            until,
+            keep_display_on: self.settings.keep_display_on,
+        };
+        self.engine
+            .apply(Command::Start(session), Local::now())
+            .map(drop)
+            .map_err(|error| error.to_string())
+    }
+
+    fn stop(&mut self) -> Result<(), String> {
+        self.engine
+            .apply(Command::Stop, Local::now())
+            .map(drop)
+            .map_err(|error| error.to_string())
+    }
+
+    fn toggle_keep_display_on(&mut self) -> Result<(), String> {
+        self.settings.keep_display_on = !self.settings.keep_display_on;
+        let saved = self
+            .settings
+            .save(&self.settings_path)
+            .map_err(|error| format!("could not save settings: {error}"));
+        if let State::Active(session) = self.engine.state() {
+            self.start(session.until)?;
+        }
+        saved
+    }
+
+    fn toggle_launch_at_login(&mut self, app: &tauri::AppHandle) -> Result<(), String> {
+        let autostart = app.autolaunch();
+        let changed = if self.launch_at_login {
+            autostart.disable()
+        } else {
+            autostart.enable()
+        };
+        self.launch_at_login = autostart.is_enabled().unwrap_or(false);
+        changed.map_err(|error| format!("could not change Launch at Login: {error}"))
+    }
+
     fn dispatch(&mut self, action: Action, app: &tauri::AppHandle) {
         let now = Local::now();
-        let until = match action {
-            Action::Indefinite => Some(Until::Indefinite),
-            Action::ForMinutes(minutes) => Some(Until::At(now + TimeDelta::minutes(minutes))),
-            Action::Until(at) => Some(Until::At(at)),
-            Action::Stop => None,
+        let result = match action {
+            Action::Indefinite => self.start(Until::Indefinite),
+            Action::ForMinutes(minutes) => self.start(Until::At(now + TimeDelta::minutes(minutes))),
+            Action::Until(at) => self.start(Until::At(at)),
+            Action::Stop => self.stop(),
+            Action::ToggleLaunchAtLogin => self.toggle_launch_at_login(app),
+            Action::ToggleKeepDisplayOn => self.toggle_keep_display_on(),
             Action::Quit => {
-                let _ = self.engine.apply(Command::Stop, now);
+                let _ = self.stop();
                 app.exit(0);
                 return;
             }
         };
-        self.error = self
-            .engine
-            .apply(
-                until.map_or(Command::Stop, |until| {
-                    Command::Start(Session {
-                        until,
-                        keep_display_on: false,
-                    })
-                }),
-                now,
-            )
-            .err()
-            .map(|error| error.to_string());
-        if let Err(error) = self.refresh(app) {
+        self.error = result.err();
+        if let Err(error) = self.refresh(app).and_then(|()| self.restore_check_marks()) {
             eprintln!("menu update failed: {error}");
         }
     }
@@ -162,35 +253,31 @@ fn icon(active: bool) -> tauri::image::Image<'static> {
 
 fn main() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|_, _, _| {}))
+        .plugin(tauri_plugin_autostart::Builder::new().build())
         .setup(|app| {
             #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
-            let engine = Engine::new(Inhibitor);
-            let clock = clock_format();
-            let model = menu_model(
-                &MenuState {
-                    session: engine.state(),
-                    error: None,
-                },
-                &Settings,
-                Local::now(),
-                clock,
-            );
+            let settings_path = app.path().app_config_dir()?.join("settings.json");
+            let mut controller = Controller {
+                engine: Engine::new(Inhibitor),
+                settings: Settings::load(&settings_path),
+                settings_path,
+                launch_at_login: app.autolaunch().is_enabled().unwrap_or(false),
+                error: None,
+                clock: clock_format(),
+                model: MenuModel::default(),
+                entries: HashMap::new(),
+            };
+            controller.model = controller.render();
             let menu = Menu::new(app)?;
-            let mut entries = HashMap::new();
             append(
                 app.handle(),
                 &|item| menu.append(item),
-                &model.items,
-                &mut entries,
+                &controller.model.items,
+                &mut controller.entries,
             )?;
-            app.manage(Mutex::new(Controller {
-                engine,
-                error: None,
-                clock,
-                model,
-                entries,
-            }));
+            app.manage(Mutex::new(controller));
             let tray = TrayIconBuilder::with_id("main");
             let tray = if cfg!(target_os = "macos") {
                 tray.icon_templated(icon(false))
