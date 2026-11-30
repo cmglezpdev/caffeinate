@@ -1,7 +1,9 @@
 //! Wall-clock sleep sessions shared by the CLI and desktop app.
+mod clock;
 mod inhibitor;
 mod parse;
 
+pub use clock::{ClockFormat, clock_format, format_deadline};
 pub use inhibitor::{InhibitError, Inhibitor, SleepHold};
 pub use parse::{ParseError, parse_clock, parse_duration};
 
