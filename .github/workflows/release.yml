@@ -51,7 +51,7 @@ jobs:
           else
             tar -C "$release" -czf "out/caff-${{ matrix.target }}.tar.gz" caff
           fi
-          find "$release/bundle" -type f \( -name '*.dmg' -o -name '*.msi' -o -name '*.deb' -o -name '*.AppImage' \) -exec cp {} out/ \;
+          find "$release/bundle" -type f \( -name 'Caffeinate_*.dmg' -o -name 'Caffeinate_*.msi' -o -name 'Caffeinate_*.deb' -o -name 'Caffeinate_*.AppImage' \) -exec cp {} out/ \;
           ls -l out
       - uses: actions/upload-artifact@v4
         with:
