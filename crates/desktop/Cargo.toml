@@ -1,0 +1,13 @@
+[package]
+name = "caffeinate-desktop"
+description = "Keep your computer awake from the menu bar"
+version.workspace = true
+edition.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+caffeinate-core = { path = "../core" }

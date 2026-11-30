@@ -1,0 +1,10 @@
+[package]
+name = "caffeinate-core"
+description = "Sleep sessions and OS sleep inhibition"
+version.workspace = true
+edition.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
