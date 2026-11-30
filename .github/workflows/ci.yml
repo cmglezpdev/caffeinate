@@ -26,3 +26,54 @@ jobs:
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
+      - run: cargo build -p caff --release --locked
+      - name: Verify macOS assertion lifecycle
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          pmset -g assertions
+          target/release/caff for 5s &
+          pid=$!
+          sleep 1
+          during=$(pmset -g assertions)
+          echo "$during"
+          echo "$during" | grep -E "pid $pid\(caff\).*PreventUserIdleSystemSleep"
+          wait "$pid"
+          after=$(pmset -g assertions)
+          echo "$after"
+          if echo "$after" | grep -F "pid $pid(caff)"; then exit 1; fi
+      - name: Verify Windows power request lifecycle
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          powercfg /requests
+          $process = Start-Process target/release/caff.exe -ArgumentList 'for', '5s' -PassThru
+          Start-Sleep -Seconds 1
+          $during = powercfg /requests | Out-String
+          Write-Output $during
+          if ($during -notmatch 'caff\.exe') { throw 'caff power request is missing' }
+          $process.WaitForExit()
+          if ($process.ExitCode -ne 0) { throw "caff exited with $($process.ExitCode)" }
+          $after = powercfg /requests | Out-String
+          Write-Output $after
+          if ($after -match 'caff\.exe') { throw 'caff power request was not released' }
+      - name: Verify Linux login1 inhibitor lifecycle
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          # keepawake uses zbus, so no libdbus development package is needed.
+          # A real system bus and login1 are required; a session bus alone is insufficient.
+          sudo systemctl start dbus systemd-logind
+          systemd-inhibit --list --no-pager
+          sudo target/release/caff for 5s &
+          pid=$!
+          sleep 1
+          during=$(systemd-inhibit --list --no-pager)
+          echo "$during"
+          echo "$during" | grep -E 'Caffeinate.*idle.*block'
+          wait "$pid"
+          after=$(systemd-inhibit --list --no-pager)
+          echo "$after"
+          if echo "$after" | grep -F 'Caffeinate active session'; then exit 1; fi
+          # Display tests are explicitly ignored on Linux: headless runners have no
+          # org.freedesktop.ScreenSaver service. The test suite checks missing-bus errors.

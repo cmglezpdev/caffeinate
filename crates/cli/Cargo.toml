@@ -11,3 +11,6 @@ workspace = true
 
 [dependencies]
 caffeinate-core = { path = "../core" }
+chrono = "0.4.42"
+clap = { version = "4.6.10", features = ["derive"] }
+ctrlc = "3.5"
