@@ -1,6 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use caffeinate_core::{Command, Engine, Inhibitor, Session, Until, clock_format};
+use caffeinate_core::{ClockFormat, Command, Engine, Inhibitor, Session, Until, clock_format};
 use caffeinate_desktop::model::{Action, Item, MenuModel, MenuState, Settings, menu_model};
 use chrono::{Local, TimeDelta};
 use std::{collections::HashMap, sync::Mutex, time::Duration};
@@ -17,6 +17,7 @@ struct NativeEntry {
 struct Controller {
     engine: Engine<Inhibitor>,
     error: Option<String>,
+    clock: ClockFormat,
     model: MenuModel,
     entries: HashMap<String, NativeEntry>,
 }
@@ -81,7 +82,7 @@ impl Controller {
             },
             &Settings,
             Local::now(),
-            clock_format(),
+            self.clock,
         );
         if model == self.model {
             return Ok(());
@@ -165,6 +166,7 @@ fn main() {
             #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
             let engine = Engine::new(Inhibitor);
+            let clock = clock_format();
             let model = menu_model(
                 &MenuState {
                     session: engine.state(),
@@ -172,7 +174,7 @@ fn main() {
                 },
                 &Settings,
                 Local::now(),
-                clock_format(),
+                clock,
             );
             let menu = Menu::new(app)?;
             let mut entries = HashMap::new();
@@ -185,6 +187,7 @@ fn main() {
             app.manage(Mutex::new(Controller {
                 engine,
                 error: None,
+                clock,
                 model,
                 entries,
             }));

@@ -19,7 +19,7 @@ def png(size, active, template=False, app=False):
                     # A broad bowl, open rim, curved handle and low saucer.
                     bowl = 6 <= u <= 25 and 10 <= v <= 27 and ((u-15.5)/10)**2 + ((v-15)/13)**2 <= 1.3
                     inner = 8.5 < u < 22.5 and 12.5 < v < 24.5 and ((u-15.5)/7.5)**2 + ((v-15)/10.5)**2 < 1.2
-                    handle = ((u-26)/6)**2+((v-17)/6.5)**2 <= 1 and ((u-26)/3.5)**2+((v-17)/4)**2 >= 1
+                    handle = u > 24.5 and ((u-26)/6)**2+((v-17)/6.5)**2 <= 1 and ((u-26)/3.5)**2+((v-17)/4)**2 >= 1
                     ink = (bowl and (not inner or (active and v >= 14))) or handle or (5 <= u <= 27 and 29 <= v <= 31)
                     if ink:
                         samples.append((0,0,0,255) if template else (255,255,255,255))
