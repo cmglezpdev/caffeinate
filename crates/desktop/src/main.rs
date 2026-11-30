@@ -4,7 +4,8 @@ use caffeinate_core::{
     ClockFormat, Command, Engine, Inhibitor, Session, State, Until, clock_format,
 };
 use caffeinate_desktop::{
-    model::{Action, Item, MenuModel, MenuState, menu_model},
+    install::{Method, install, installed},
+    model::{Action, CliTool, Item, MenuModel, MenuState, menu_model},
     settings::Settings,
 };
 use chrono::{Local, TimeDelta};
@@ -24,11 +25,55 @@ struct NativeEntry {
     item: NativeItem,
     action: Option<Action>,
 }
+struct CliSource {
+    path: PathBuf,
+    dirs: Vec<PathBuf>,
+    method: Method,
+}
+
+impl CliSource {
+    /// Windows users run `caff.exe` from its own download. The .deb already installs
+    /// `caff` in /usr/bin.
+    fn find(app: &tauri::AppHandle) -> Option<Self> {
+        let method = if cfg!(target_os = "macos") {
+            Method::Link
+        } else if std::env::var_os("APPIMAGE").is_some() {
+            Method::Copy
+        } else {
+            return None;
+        };
+        Some(Self {
+            path: std::env::current_exe().ok()?.with_file_name("caff"),
+            dirs: vec![
+                "/usr/local/bin".into(),
+                app.path().home_dir().ok()?.join(".local/bin"),
+            ],
+            method,
+        })
+    }
+
+    fn status(&self) -> CliTool {
+        installed(&self.path, &self.dirs, self.method)
+            .map_or(CliTool::NotInstalled, CliTool::Installed)
+    }
+
+    fn install(&self) -> Result<(), String> {
+        if let Some(home_bin) = self.dirs.last() {
+            std::fs::create_dir_all(home_bin).map_err(|error| error.to_string())?;
+        }
+        install(&self.path, &self.dirs, self.method)
+            .map(drop)
+            .map_err(|error| error.to_string())
+    }
+}
+
 struct Controller {
     engine: Engine<Inhibitor>,
     settings: Settings,
     settings_path: PathBuf,
     launch_at_login: bool,
+    cli_source: Option<CliSource>,
+    cli: Option<CliTool>,
     error: Option<String>,
     clock: ClockFormat,
     model: MenuModel,
@@ -103,6 +148,7 @@ impl Controller {
             &MenuState {
                 session: self.engine.state(),
                 launch_at_login: self.launch_at_login,
+                cli: self.cli.clone(),
                 error: self.error.clone(),
             },
             &self.settings,
@@ -214,6 +260,15 @@ impl Controller {
         changed.map_err(|error| format!("could not change Launch at Login: {error}"))
     }
 
+    fn install_cli(&mut self) -> Result<(), String> {
+        let Some(source) = &self.cli_source else {
+            return Ok(());
+        };
+        let result = source.install();
+        self.cli = Some(source.status());
+        result
+    }
+
     fn dispatch(&mut self, action: Action, app: &tauri::AppHandle) {
         let now = Local::now();
         let result = match action {
@@ -223,6 +278,7 @@ impl Controller {
             Action::Stop => self.stop(),
             Action::ToggleLaunchAtLogin => self.toggle_launch_at_login(app),
             Action::ToggleKeepDisplayOn => self.toggle_keep_display_on(),
+            Action::InstallCli => self.install_cli(),
             Action::Quit => {
                 let _ = self.stop();
                 app.exit(0);
@@ -259,11 +315,14 @@ fn main() {
             #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
             let settings_path = app.path().app_config_dir()?.join("settings.json");
+            let cli_source = CliSource::find(app.handle());
             let mut controller = Controller {
                 engine: Engine::new(Inhibitor),
                 settings: Settings::load(&settings_path),
                 settings_path,
                 launch_at_login: app.autolaunch().is_enabled().unwrap_or(false),
+                cli: cli_source.as_ref().map(CliSource::status),
+                cli_source,
                 error: None,
                 clock: clock_format(),
                 model: MenuModel::default(),

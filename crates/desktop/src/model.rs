@@ -1,6 +1,7 @@
 use crate::settings::Settings;
 use caffeinate_core::{ClockFormat, State, Until, format_deadline};
 use chrono::{DateTime, Local, TimeDelta, Timelike};
+use std::path::PathBuf;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Action {
@@ -10,12 +11,21 @@ pub enum Action {
     Stop,
     ToggleLaunchAtLogin,
     ToggleKeepDisplayOn,
+    InstallCli,
     Quit,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum CliTool {
+    NotInstalled,
+    Installed(PathBuf),
 }
 
 pub struct MenuState {
     pub session: State,
     pub launch_at_login: bool,
+    /// Absent where the app does not install `caff`.
+    pub cli: Option<CliTool>,
     pub error: Option<String>,
 }
 
@@ -92,46 +102,52 @@ pub fn menu_model(
             )
         })
         .collect();
-    MenuModel {
-        active,
-        items: vec![
-            Item::Entry {
-                label: status,
-                action: None,
-                enabled: false,
-            },
-            Item::Separator,
-            entry("Keep Awake Indefinitely", Action::Indefinite, true),
-            Item::Submenu {
-                label: "For".into(),
-                items: [
-                    (40, "40 minutes"),
-                    (60, "1 hour"),
-                    (120, "2 hours"),
-                    (180, "3 hours"),
-                ]
-                .into_iter()
-                .map(|(minutes, label)| entry(label, Action::ForMinutes(minutes), true))
-                .collect(),
-            },
-            Item::Submenu {
-                label: "Until".into(),
-                items: until,
-            },
-            entry("Turn Off", Action::Stop, active),
-            Item::Separator,
-            Item::Check {
-                label: "Launch at Login".into(),
-                action: Action::ToggleLaunchAtLogin,
-                checked: state.launch_at_login,
-            },
-            Item::Check {
-                label: "Keep Display On".into(),
-                action: Action::ToggleKeepDisplayOn,
-                checked: settings.keep_display_on,
-            },
-            Item::Separator,
-            entry("Quit", Action::Quit, true),
-        ],
-    }
+    let mut items = vec![
+        Item::Entry {
+            label: status,
+            action: None,
+            enabled: false,
+        },
+        Item::Separator,
+        entry("Keep Awake Indefinitely", Action::Indefinite, true),
+        Item::Submenu {
+            label: "For".into(),
+            items: [
+                (40, "40 minutes"),
+                (60, "1 hour"),
+                (120, "2 hours"),
+                (180, "3 hours"),
+            ]
+            .into_iter()
+            .map(|(minutes, label)| entry(label, Action::ForMinutes(minutes), true))
+            .collect(),
+        },
+        Item::Submenu {
+            label: "Until".into(),
+            items: until,
+        },
+        entry("Turn Off", Action::Stop, active),
+        Item::Separator,
+        Item::Check {
+            label: "Launch at Login".into(),
+            action: Action::ToggleLaunchAtLogin,
+            checked: state.launch_at_login,
+        },
+        Item::Check {
+            label: "Keep Display On".into(),
+            action: Action::ToggleKeepDisplayOn,
+            checked: settings.keep_display_on,
+        },
+        Item::Separator,
+    ];
+    items.extend(state.cli.as_ref().map(|cli| match cli {
+        CliTool::NotInstalled => entry("Install Command Line Tool", Action::InstallCli, true),
+        CliTool::Installed(path) => Item::Entry {
+            label: format!("Command Line Tool: {}", path.display()),
+            action: None,
+            enabled: false,
+        },
+    }));
+    items.push(entry("Quit", Action::Quit, true));
+    MenuModel { active, items }
 }

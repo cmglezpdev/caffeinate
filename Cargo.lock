@@ -439,6 +439,7 @@ dependencies = [
  "tauri-build",
  "tauri-plugin-autostart",
  "tauri-plugin-single-instance",
+ "thiserror 2.0.21",
 ]
 
 [[package]]

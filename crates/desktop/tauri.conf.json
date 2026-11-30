@@ -3,11 +3,27 @@
   "productName": "Caffeinate",
   "version": "0.1.0",
   "identifier": "io.github.cmglezpdev.caffeinate",
-  "build": { "frontendDist": "dist" },
-  "app": { "windows": [], "security": { "csp": "default-src 'none'" } },
+  "build": {
+    "frontendDist": "dist"
+  },
+  "app": {
+    "windows": [],
+    "security": {
+      "csp": "default-src 'none'"
+    }
+  },
   "bundle": {
     "active": true,
     "targets": "all",
-    "icon": ["icons/icon.icns", "icons/icon.ico", "icons/icon.png"]
+    "icon": [
+      "icons/icon.icns",
+      "icons/icon.ico",
+      "icons/icon.png"
+    ],
+    "macOS": {
+      "signingIdentity": "-"
+    },
+    "shortDescription": "Keep your computer awake from the menu bar",
+    "category": "Utility"
   }
 }
