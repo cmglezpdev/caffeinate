@@ -1,5 +1,8 @@
 use caffeinate_core::{ClockFormat, Session, State, Until};
-use caffeinate_desktop::model::{Action, Item, MenuState, Settings, menu_model};
+use caffeinate_desktop::{
+    model::{Action, Item, MenuState, menu_model},
+    settings::Settings,
+};
 use chrono::{Local, TimeZone};
 fn now() -> chrono::DateTime<Local> {
     Local.with_ymd_and_hms(2026, 11, 29, 23, 30, 0).unwrap()
@@ -8,9 +11,10 @@ fn model(state: State, format: ClockFormat) -> caffeinate_desktop::model::MenuMo
     menu_model(
         &MenuState {
             session: state,
+            launch_at_login: false,
             error: None,
         },
-        &Settings,
+        &Settings::default(),
         now(),
         format,
     )
@@ -117,11 +121,43 @@ fn acquisition_error_is_visible() {
     let m = menu_model(
         &MenuState {
             session: State::Idle,
+            launch_at_login: false,
             error: Some("could not prevent sleep: denied".into()),
         },
-        &Settings,
+        &Settings::default(),
         now(),
         ClockFormat::TwelveHour,
     );
     assert!(status(&m).contains("could not prevent sleep: denied"));
+}
+
+#[test]
+fn checkboxes_show_the_current_choices() {
+    for (launch_at_login, keep_display_on) in [(true, false), (false, true)] {
+        let m = menu_model(
+            &MenuState {
+                session: State::Idle,
+                launch_at_login,
+                error: None,
+            },
+            &Settings { keep_display_on },
+            now(),
+            ClockFormat::TwelveHour,
+        );
+        let checks: Vec<_> = m
+            .items
+            .iter()
+            .filter_map(|item| match item {
+                Item::Check { label, checked, .. } => Some((label.as_str(), *checked)),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            checks,
+            [
+                ("Launch at Login", launch_at_login),
+                ("Keep Display On", keep_display_on)
+            ]
+        );
+    }
 }
