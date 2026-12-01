@@ -12,11 +12,11 @@ There is no release yet. Build from source for now.
 ## Use the app
 
 1. Click the cup icon.
-2. Select **Keep Awake Indefinitely**, or select a duration under **For** or a time under **Until**.
+2. Select **Turn On** to stay awake until you turn it off, or select a duration under **For** or a time under **Until**.
 
 The cup is full while the computer is kept awake. To stop, select **Turn Off**.
 
-**Keep Display On** also keeps the screen on. **Launch at Login** opens the app when you log in.
+**Also Keep Display On** keeps the screen on during a session. **Launch at Login** opens the app when you log in.
 
 ## Use the command line
 
