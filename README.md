@@ -161,4 +161,4 @@ gh workflow run release.yml --ref vX.Y.Z
 - GNOME shows the cup icon only with the AppIndicator extension. `caff` works without it.
 - On Linux, Caffeinate needs `systemd-logind`. Some desktops may not follow its idle lock.
 - The app is not notarized or signed with a paid certificate, so macOS and Windows warn you when you open a copy from the browser.
-- Version 0.1.0, apps built from source, and the separate `caff` download cannot update themselves.
+- Version 0.1.0, the separate `caff` download, and an app that you run with `cargo run` cannot update themselves.
