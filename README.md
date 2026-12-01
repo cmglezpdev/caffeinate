@@ -7,7 +7,15 @@ You can use it in two ways:
 - The Caffeinate app adds a cup icon to the menu bar or system tray.
 - `caff` is a command-line tool. It does not need the app.
 
-There is no release yet. Build from source for now.
+Download installers from the [latest release](https://github.com/cmglezpdev/caffeinate/releases/latest).
+
+| Computer | Asset |
+| --- | --- |
+| Mac with Apple silicon | The `aarch64.dmg` file |
+| Mac with Intel | The `x64.dmg` file |
+| Windows | The `.msi` file |
+| Linux | The `.deb` or `.AppImage` file |
+| Only the command-line tool | The `caff-<target>` archive |
 
 ## Use the app
 
@@ -49,6 +57,18 @@ To build the app, install the [Tauri prerequisites](https://tauri.app/start/prer
 | Linux | `scripts/bundle.sh x86_64-unknown-linux-gnu deb,appimage` |
 
 The installers are in `target/<target>/release/bundle`.
+
+## Make a release
+
+Use `feat:` commits to raise the minor version and `fix:` commits to raise the patch version. `chore:`, `docs:`, or `ci:` commits alone make no release.
+
+Merge the release PR opened by release-please. If CI waits, select **Approve workflows to run** on the release PR. GitHub Actions then builds the installers and publishes the release when all of them succeed.
+
+If a build fails, rerun it for the same tag:
+
+```
+gh workflow run release.yml --ref vX.Y.Z
+```
 
 ## Limits
 
