@@ -11,3 +11,8 @@ workspace = true
 
 [dependencies]
 caffeinate-core = { path = "../core" }
+chrono = "0.4.42"
+tauri = { version = "=2.13.0", features = ["tray-icon", "image-png"] }
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }

@@ -6,7 +6,8 @@ use std::{
 };
 
 use caffeinate_core::{
-    Command, Engine, Inhibitor, ParseError, Session, State, Until, parse_clock, parse_duration,
+    Command, Engine, Inhibitor, ParseError, Session, State, Until, clock_format, format_deadline,
+    parse_clock, parse_duration,
 };
 use chrono::Local;
 use clap::{Parser, Subcommand};
@@ -71,7 +72,7 @@ fn execute(args: Args) -> Result<i32, Box<dyn std::error::Error>> {
     match &until {
         Until::At(at) => eprintln!(
             "Keeping awake until {}. Press Ctrl-C to stop.",
-            at.format("%-I:%M %p")
+            format_deadline(at, &now, clock_format())
         ),
         Until::Indefinite if matches!(args.command, Action::Run { .. }) => {
             eprintln!("Keeping awake while the command runs.")
