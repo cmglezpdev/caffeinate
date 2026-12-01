@@ -1,7 +1,6 @@
 use crate::settings::Settings;
 use caffeinate_core::{ClockFormat, State, Until, format_deadline};
 use chrono::{DateTime, Local, TimeDelta, Timelike};
-use std::path::PathBuf;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Action {
@@ -15,10 +14,10 @@ pub enum Action {
     Quit,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CliTool {
     NotInstalled,
-    Installed(PathBuf),
+    Installed,
 }
 
 pub struct MenuState {
@@ -102,7 +101,20 @@ pub fn menu_model(
             )
         })
         .collect();
-    let mut items = vec![
+    let mut preferences = vec![Item::Check {
+        label: "Launch at Login".into(),
+        action: Action::ToggleLaunchAtLogin,
+        checked: state.launch_at_login,
+    }];
+    preferences.extend(state.cli.map(|cli| match cli {
+        CliTool::NotInstalled => entry("Install Command Line Tool", Action::InstallCli, true),
+        CliTool::Installed => Item::Entry {
+            label: "Command Line Tool Installed".into(),
+            action: None,
+            enabled: false,
+        },
+    }));
+    let items = vec![
         Item::Entry {
             label: status,
             action: None,
@@ -136,20 +148,11 @@ pub fn menu_model(
             checked: settings.keep_display_on,
         },
         Item::Separator,
-        Item::Check {
-            label: "Launch at Login".into(),
-            action: Action::ToggleLaunchAtLogin,
-            checked: state.launch_at_login,
+        Item::Submenu {
+            label: "Settings".into(),
+            items: preferences,
         },
+        entry("Quit Caffeinate", Action::Quit, true),
     ];
-    items.extend(state.cli.as_ref().map(|cli| match cli {
-        CliTool::NotInstalled => entry("Install Command Line Tool", Action::InstallCli, true),
-        CliTool::Installed(path) => Item::Entry {
-            label: format!("Command Line Tool: {}", path.display()),
-            action: None,
-            enabled: false,
-        },
-    }));
-    items.push(entry("Quit Caffeinate", Action::Quit, true));
     MenuModel { active, items }
 }

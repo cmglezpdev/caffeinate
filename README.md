@@ -16,7 +16,7 @@ There is no release yet. Build from source for now.
 
 The cup is full while the computer is kept awake. To stop, select **Turn Off**.
 
-**Also Keep Display On** keeps the screen on during a session. **Launch at Login** opens the app when you log in.
+**Also Keep Display On** keeps the screen on during a session. **Settings > Launch at Login** opens the app when you log in.
 
 ## Use the command line
 
@@ -29,7 +29,7 @@ caff run -- make         # while the command runs
 
 Add `--display` to also keep the screen on. `caff run` exits with the exit code of the command.
 
-On macOS and in the AppImage, **Install Command Line Tool** installs the `caff` that comes with the app. It uses `/usr/local/bin` if you can write to it, or `~/.local/bin`. If your shell does not find `caff`, add that directory to your `PATH`.
+On macOS and in the AppImage, **Settings > Install Command Line Tool** installs the `caff` that comes with the app. It uses `/usr/local/bin` if you can write to it, or `~/.local/bin`. If your shell does not find `caff`, add that directory to your `PATH`.
 
 ## Build from source
 

@@ -53,8 +53,10 @@ impl CliSource {
     }
 
     fn status(&self) -> CliTool {
-        installed(&self.path, &self.dirs, self.method)
-            .map_or(CliTool::NotInstalled, CliTool::Installed)
+        match installed(&self.path, &self.dirs, self.method) {
+            Some(_) => CliTool::Installed,
+            None => CliTool::NotInstalled,
+        }
     }
 
     fn install(&self) -> Result<(), String> {
@@ -148,7 +150,7 @@ impl Controller {
             &MenuState {
                 session: self.engine.state(),
                 launch_at_login: self.launch_at_login,
-                cli: self.cli.clone(),
+                cli: self.cli,
                 error: self.error.clone(),
             },
             &self.settings,

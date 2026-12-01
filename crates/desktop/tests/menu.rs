@@ -30,6 +30,25 @@ fn status(model: &caffeinate_desktop::model::MenuModel) -> &str {
         _ => panic!("disabled status"),
     }
 }
+fn flat(items: &[Item]) -> Vec<&Item> {
+    items
+        .iter()
+        .flat_map(|item| match item {
+            Item::Submenu { items, .. } => flat(items),
+            _ => vec![item],
+        })
+        .collect()
+}
+fn settings_items(model: &caffeinate_desktop::model::MenuModel) -> &[Item] {
+    model
+        .items
+        .iter()
+        .find_map(|item| match item {
+            Item::Submenu { label, items } if label == "Settings" => Some(items.as_slice()),
+            _ => None,
+        })
+        .expect("Settings submenu")
+}
 #[test]
 fn idle() {
     let m = model(State::Idle, ClockFormat::TwelveHour);
@@ -179,9 +198,8 @@ fn checkboxes_show_the_current_choices() {
             now(),
             ClockFormat::TwelveHour,
         );
-        let checks: Vec<_> = m
-            .items
-            .iter()
+        let checks: Vec<_> = flat(&m.items)
+            .into_iter()
             .filter_map(|item| match item {
                 Item::Check { label, checked, .. } => Some((label.as_str(), *checked)),
                 _ => None,
@@ -211,9 +229,9 @@ fn command_line_tool_entry_follows_its_installation() {
             now(),
             ClockFormat::TwelveHour,
         );
-        m.items.into_iter().find_map(|item| match item {
+        settings_items(&m).iter().find_map(|item| match item {
             Item::Entry { label, enabled, .. } if label.contains("Command Line Tool") => {
-                Some((label, enabled))
+                Some((label.clone(), *enabled))
             }
             _ => None,
         })
@@ -224,7 +242,7 @@ fn command_line_tool_entry_follows_its_installation() {
         Some(("Install Command Line Tool".into(), true))
     );
     assert_eq!(
-        entry(Some(CliTool::Installed("/home/me/.local/bin/caff".into()))),
-        Some(("Command Line Tool: /home/me/.local/bin/caff".into(), false))
+        entry(Some(CliTool::Installed)),
+        Some(("Command Line Tool Installed".into(), false))
     );
 }
