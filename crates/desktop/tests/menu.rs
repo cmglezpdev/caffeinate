@@ -190,7 +190,10 @@ fn checkboxes_show_the_current_choices() {
                 cli: None,
                 error: None,
             },
-            &Settings { keep_display_on },
+            &Settings {
+                keep_display_on,
+                ..Settings::default()
+            },
             now(),
             ClockFormat::TwelveHour,
         );
