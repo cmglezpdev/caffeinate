@@ -12,11 +12,16 @@ use caffeinate_desktop::{
     settings::Settings,
 };
 use chrono::{Local, TimeDelta};
-use std::{collections::HashMap, path::PathBuf, sync::Mutex, time::Duration};
+use std::{
+    collections::HashMap,
+    path::PathBuf,
+    sync::{Arc, Mutex},
+    time::Duration,
+};
 use tauri::{
     Manager,
     menu::{CheckMenuItem, IconMenuItem, IsMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu},
-    tray::TrayIconBuilder,
+    tray::{TrayIcon, TrayIconBuilder},
 };
 use tauri_plugin_autostart::ManagerExt;
 
@@ -84,6 +89,8 @@ struct Controller {
     clock: ClockFormat,
     model: MenuModel,
     entries: HashMap<String, NativeEntry>,
+    /// Dropping it stops the steam.
+    steam: Option<Arc<()>>,
 }
 
 fn append(
@@ -220,11 +227,8 @@ impl Controller {
         }
         if model.active != self.model.active {
             let tray = app.tray_by_id("main").expect("tray exists");
-            if cfg!(target_os = "macos") {
-                tray.set_icon_templated(Some(icon(model.active)))?;
-            } else {
-                tray.set_icon(Some(icon(model.active)))?;
-            }
+            set_tray_icon(&tray, icon(model.active, 0))?;
+            self.steam = (model.active && steam_moves()).then(|| raise_steam(app));
         }
         self.model = model;
         Ok(())
@@ -320,7 +324,12 @@ impl Controller {
     }
 }
 
-fn icon(active: bool) -> tauri::image::Image<'static> {
+/// A full cup's PNG is a strip of this many frames. The steam rests on the first.
+const STEAM_FRAMES: usize = 8;
+const STEAM_LOOPS: usize = 4;
+const STEAM_FRAME_TIME: Duration = Duration::from_millis(150);
+
+fn icon(active: bool, frame: usize) -> tauri::image::Image<'static> {
     let bytes: &[u8] = if cfg!(target_os = "macos") {
         if active {
             include_bytes!("../icons/full-template.png")
@@ -332,7 +341,57 @@ fn icon(active: bool) -> tauri::image::Image<'static> {
     } else {
         include_bytes!("../icons/empty.png")
     };
-    tauri::image::Image::from_bytes(bytes).expect("committed PNG icon")
+    let strip = tauri::image::Image::from_bytes(bytes).expect("committed PNG icon");
+    let side = strip.width();
+    let length = (side * side * 4) as usize;
+    let pixels = &strip.rgba()[frame * length..][..length];
+    tauri::image::Image::new_owned(pixels.to_vec(), side, side)
+}
+
+fn set_tray_icon(tray: &TrayIcon, image: tauri::image::Image<'_>) -> tauri::Result<()> {
+    if cfg!(target_os = "macos") {
+        tray.set_icon_templated(Some(image))
+    } else {
+        tray.set_icon(Some(image))
+    }
+}
+
+/// Linux trays may flicker when the icon changes, so the steam stays still there.
+fn steam_moves() -> bool {
+    #[cfg(target_os = "macos")]
+    return !macos::reduce_motion();
+    #[cfg(not(target_os = "macos"))]
+    return cfg!(windows);
+}
+
+/// Raises the steam for a few seconds, or until the returned handle is dropped.
+fn raise_steam(app: &tauri::AppHandle) -> Arc<()> {
+    let steam = Arc::new(());
+    let running = Arc::downgrade(&steam);
+    let app = app.clone();
+    std::thread::spawn(move || {
+        for step in 1..=STEAM_FRAMES * STEAM_LOOPS {
+            std::thread::sleep(STEAM_FRAME_TIME);
+            if running.strong_count() == 0 {
+                break;
+            }
+            let (handle, running) = (app.clone(), running.clone());
+            let queued = app.run_on_main_thread(move || {
+                // The handle is dropped on this thread, so a stopped steam cannot draw.
+                if running.strong_count() == 0 {
+                    return;
+                }
+                let tray = handle.tray_by_id("main").expect("tray exists");
+                if let Err(error) = set_tray_icon(&tray, icon(true, step % STEAM_FRAMES)) {
+                    eprintln!("icon update failed: {error}");
+                }
+            });
+            if queued.is_err() {
+                break;
+            }
+        }
+    });
+    steam
 }
 
 fn dot(active: bool) -> tauri::image::Image<'static> {
@@ -367,6 +426,7 @@ fn main() {
                 clock: clock_format(),
                 model: MenuModel::default(),
                 entries: HashMap::new(),
+                steam: None,
             };
             controller.model = controller.render();
             let menu = Menu::new(app)?;
@@ -379,9 +439,9 @@ fn main() {
             app.manage(Mutex::new(controller));
             let tray = TrayIconBuilder::with_id("main");
             let tray = if cfg!(target_os = "macos") {
-                tray.icon_templated(icon(false))
+                tray.icon_templated(icon(false, 0))
             } else {
-                tray.icon(icon(false))
+                tray.icon(icon(false, 0))
             };
             tray.tooltip("Caffeinate")
                 .menu(&menu)
