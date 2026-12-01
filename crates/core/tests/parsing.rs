@@ -10,6 +10,13 @@ fn positive_durations() {
         ("2h30m", 9000),
         ("90s", 90),
         ("5s", 5),
+        (" 5s ", 5),
+        ("1 hour 30 minutes", 5400),
+        ("1h 30m", 5400),
+        ("20 MIN", 1200),
+        ("2 HRS 3 mins 4 SECS", 7384),
+        ("1 hr 1 minute 1 second", 3661),
+        ("1 hours 2 min 3 sec", 3723),
     ] {
         assert_eq!(parse_duration(input).unwrap(), TimeDelta::seconds(seconds));
     }
@@ -18,7 +25,7 @@ fn positive_durations() {
 #[test]
 fn invalid_durations_are_errors() {
     for input in [
-        "", "0s", "0h0m", "20", "-1m", "1.5h", "1d", "1m junk", "1m1h", "1m2m", " 5s", "💤",
+        "", "0s", "0h0m", "20", "-1m", "1.5h", "1d", "1m junk", "1m1h", "1m2m", "💤",
     ] {
         assert_eq!(parse_duration(input), Err(ParseError::Duration), "{input}");
     }

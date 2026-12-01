@@ -31,3 +31,22 @@ fn system_clock_preference_is_readable() {
         ClockFormat::TwelveHour | ClockFormat::TwentyFourHour
     ));
 }
+
+#[test]
+fn far_deadlines_include_the_date_and_only_needed_year() {
+    let now = Utc.with_ymd_and_hms(2026, 11, 30, 12, 0, 0).unwrap();
+    for (year, month, day, expected) in [
+        (2026, 12, 3, "3:00 PM on Dec 3"),
+        (2027, 1, 2, "3:00 PM on Jan 2, 2027"),
+    ] {
+        let at = Utc.with_ymd_and_hms(year, month, day, 15, 0, 0).unwrap();
+        assert_eq!(
+            format_deadline(&at, &now, ClockFormat::TwelveHour),
+            expected
+        );
+        assert_eq!(
+            format_deadline(&at, &now, ClockFormat::TwentyFourHour),
+            expected.replace("3:00 PM", "15:00")
+        );
+    }
+}

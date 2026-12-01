@@ -1,5 +1,5 @@
 //! Local clock preferences shared by both interfaces.
-use chrono::{DateTime, TimeZone};
+use chrono::{DateTime, Datelike, TimeZone};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ClockFormat {
@@ -21,8 +21,15 @@ where
     });
     if now.date_naive().succ_opt() == Some(at.date_naive()) {
         format!("{time} tomorrow")
-    } else {
+    } else if at.date_naive() == now.date_naive() {
         time.to_string()
+    } else {
+        let date = at.format(if at.year() == now.year() {
+            "%b %-d"
+        } else {
+            "%b %-d, %Y"
+        });
+        format!("{time} on {date}")
     }
 }
 

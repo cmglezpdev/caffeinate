@@ -14,7 +14,7 @@ pub enum ParseError {
 
 /// Parse positive hours, minutes, and seconds, in descending unit order.
 pub fn parse_duration(input: &str) -> Result<TimeDelta, ParseError> {
-    let mut rest = input;
+    let mut rest = input.trim();
     let mut seconds = 0_u64;
     let mut previous = u64::MAX;
     while !rest.is_empty() {
@@ -23,10 +23,12 @@ pub fn parse_duration(input: &str) -> Result<TimeDelta, ParseError> {
             return Err(ParseError::Duration);
         }
         let n: u64 = rest[..digits].parse().map_err(|_| ParseError::Overflow)?;
-        let unit = match rest.as_bytes().get(digits) {
-            Some(b'h') => 3600,
-            Some(b'm') => 60,
-            Some(b's') => 1,
+        rest = rest[digits..].trim_start();
+        let letters = rest.bytes().take_while(u8::is_ascii_alphabetic).count();
+        let unit = match rest[..letters].to_ascii_lowercase().as_str() {
+            "h" | "hr" | "hrs" | "hour" | "hours" => 3600,
+            "m" | "min" | "mins" | "minute" | "minutes" => 60,
+            "s" | "sec" | "secs" | "second" | "seconds" => 1,
             _ => return Err(ParseError::Duration),
         };
         if unit >= previous {
@@ -36,7 +38,7 @@ pub fn parse_duration(input: &str) -> Result<TimeDelta, ParseError> {
         seconds = seconds
             .checked_add(n.checked_mul(unit).ok_or(ParseError::Overflow)?)
             .ok_or(ParseError::Overflow)?;
-        rest = &rest[digits + 1..];
+        rest = rest[letters..].trim_start();
     }
     if seconds == 0 {
         return Err(ParseError::Duration);
