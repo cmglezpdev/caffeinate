@@ -46,6 +46,8 @@ install_macos() {
 	hdiutil detach -quiet "$mount"
 	codesign --verify --deep --strict "$stage/new.app"
 
+	# Stopping between the renames would delete the only copy left.
+	trap "" HUP INT TERM
 	if [ -e "$app" ]; then mv "$app" "$stage/old.app"; fi
 	if ! mv "$stage/new.app" "$app"; then
 		if [ -e "$stage/old.app" ]; then mv "$stage/old.app" "$app"; fi
