@@ -1,10 +1,59 @@
 # Caffeinate
 
-Caffeinate keeps your computer awake while a process runs. It is written in Rust for macOS, Windows, and Linux.
+Caffeinate keeps your computer awake while your processes run. It works on macOS, Windows, and Linux.
 
-The project will ship two ways to use it:
+You can use it in two ways:
 
-- A menu bar app that turns sleep prevention on and off.
-- `caff`, a command-line tool that you can install without the app.
+- The Caffeinate app adds a cup icon to the menu bar or system tray.
+- `caff` is a command-line tool. It does not need the app.
 
-There is no release yet.
+There is no release yet. Build from source for now.
+
+## Use the app
+
+1. Click the cup icon.
+2. Select **Keep Awake Indefinitely**, or select a duration under **For** or a time under **Until**.
+
+The cup is full while the computer is kept awake. To stop, select **Turn Off**.
+
+**Keep Display On** also keeps the screen on. **Launch at Login** opens the app when you log in.
+
+## Use the command line
+
+```
+caff on                  # until you press Ctrl-C
+caff for 40m             # also 1h or 2h30m
+caff until 18:00         # also 6pm; tomorrow if the time has passed
+caff run -- make         # while the command runs
+```
+
+Add `--display` to also keep the screen on. `caff run` exits with the exit code of the command.
+
+On macOS and in the AppImage, **Install Command Line Tool** installs the `caff` that comes with the app. It uses `/usr/local/bin` if you can write to it, or `~/.local/bin`. If your shell does not find `caff`, add that directory to your `PATH`.
+
+## Build from source
+
+Install [Rust](https://rustup.rs). To install only `caff`, run:
+
+```
+cargo install --git https://github.com/cmglezpdev/caffeinate --locked caff
+```
+
+To build the app, install the [Tauri prerequisites](https://tauri.app/start/prerequisites/) and Node.js. Node.js runs the Tauri packager. The app contains no JavaScript. Then clone this repository and run the command for your computer:
+
+| Computer | Command |
+| --- | --- |
+| Mac with Apple silicon | `scripts/bundle.sh aarch64-apple-darwin app,dmg` |
+| Mac with Intel | `scripts/bundle.sh x86_64-apple-darwin app,dmg` |
+| Windows, in Git Bash | `scripts/bundle.sh x86_64-pc-windows-msvc msi` |
+| Linux | `scripts/bundle.sh x86_64-unknown-linux-gnu deb,appimage` |
+
+The installers are in `target/<target>/release/bundle`.
+
+## Limits
+
+- A MacBook sleeps when you close the lid, unless it has power and an external display.
+- GNOME shows the cup icon only with the AppIndicator extension. `caff` works without it.
+- On Linux, Caffeinate needs `systemd-logind`. Some desktops may not follow its idle lock.
+- The app is not notarized or signed with a paid certificate, so macOS and Windows warn you when you open a downloaded copy.
+- On Windows, the installer does not add `caff` to your `PATH`.

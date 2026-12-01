@@ -1,6 +1,6 @@
 use caffeinate_core::{ClockFormat, Session, State, Until};
 use caffeinate_desktop::{
-    model::{Action, Item, MenuState, menu_model},
+    model::{Action, CliTool, Item, MenuState, menu_model},
     settings::Settings,
 };
 use chrono::{Local, TimeZone};
@@ -12,6 +12,7 @@ fn model(state: State, format: ClockFormat) -> caffeinate_desktop::model::MenuMo
         &MenuState {
             session: state,
             launch_at_login: false,
+            cli: None,
             error: None,
         },
         &Settings::default(),
@@ -122,6 +123,7 @@ fn acquisition_error_is_visible() {
         &MenuState {
             session: State::Idle,
             launch_at_login: false,
+            cli: None,
             error: Some("could not prevent sleep: denied".into()),
         },
         &Settings::default(),
@@ -138,6 +140,7 @@ fn checkboxes_show_the_current_choices() {
             &MenuState {
                 session: State::Idle,
                 launch_at_login,
+                cli: None,
                 error: None,
             },
             &Settings { keep_display_on },
@@ -160,4 +163,36 @@ fn checkboxes_show_the_current_choices() {
             ]
         );
     }
+}
+
+#[test]
+fn command_line_tool_entry_follows_its_installation() {
+    let entry = |cli| {
+        let m = menu_model(
+            &MenuState {
+                session: State::Idle,
+                launch_at_login: false,
+                cli,
+                error: None,
+            },
+            &Settings::default(),
+            now(),
+            ClockFormat::TwelveHour,
+        );
+        m.items.into_iter().find_map(|item| match item {
+            Item::Entry { label, enabled, .. } if label.contains("Command Line Tool") => {
+                Some((label, enabled))
+            }
+            _ => None,
+        })
+    };
+    assert_eq!(entry(None), None);
+    assert_eq!(
+        entry(Some(CliTool::NotInstalled)),
+        Some(("Install Command Line Tool".into(), true))
+    );
+    assert_eq!(
+        entry(Some(CliTool::Installed("/home/me/.local/bin/caff".into()))),
+        Some(("Command Line Tool: /home/me/.local/bin/caff".into(), false))
+    );
 }

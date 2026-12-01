@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Build caff and the app that contains it.
+# Usage: scripts/bundle.sh TARGET BUNDLES, for example aarch64-apple-darwin app,dmg
+set -euo pipefail
+cd "$(dirname "$0")/.."
+target=$1
+bundles=$2
+exe=
+case $target in *windows*) exe=.exe ;; esac
+
+cargo build -p caff --release --locked --target "$target"
+mkdir -p crates/desktop/binaries
+cp "target/$target/release/caff$exe" "crates/desktop/binaries/caff-$target$exe"
+cd crates/desktop
+npx --yes @tauri-apps/cli@2.13.0 build --ci --target "$target" --bundles "$bundles" \
+	--config tauri.release.conf.json -- --locked
