@@ -1,0 +1,53 @@
+name: Install scripts
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/install.yml
+      - install.*
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install and open the app on macOS
+        if: runner.os == 'macOS'
+        run: |
+          sh < install.sh
+          sh < install.sh # over an existing copy
+          if xattr -r /Applications/Caffeinate.app | grep -F com.apple.quarantine; then exit 1; fi
+          open /Applications/Caffeinate.app
+          sleep 5
+          pgrep -f /Applications/Caffeinate.app/Contents/MacOS/caffeinate-desktop
+          if sh < install.sh; then exit 1; fi # the app is open
+      - name: Install with apt
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sh < install.sh
+          caff --help
+      - name: Install the AppImage where there is no apt
+        if: runner.os == 'Linux'
+        run: |
+          docker run --rm -v "$PWD/install.sh:/install.sh:ro" registry.fedoraproject.org/fedora:42 sh -ec '
+            sh < /install.sh
+            ~/.local/bin/Caffeinate.AppImage --appimage-offset
+          '
+      - name: Install on Windows
+        if: runner.os == 'Windows'
+        shell: powershell # Windows PowerShell 5.1, which every Windows computer has
+        run: |
+          Get-Content -Raw install.ps1 | Invoke-Expression
+          Get-ChildItem "$env:ProgramFiles\Caffeinate"
+          & "$env:ProgramFiles\Caffeinate\caff.exe" --help
+          if ($LASTEXITCODE -ne 0) { exit 1 }
