@@ -1,5 +1,8 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+#[cfg(target_os = "macos")]
+mod macos;
+
 use caffeinate_core::{
     ClockFormat, Command, Engine, Inhibitor, Session, State, Until, clock_format,
 };
@@ -347,7 +350,10 @@ fn main() {
         .plugin(tauri_plugin_autostart::Builder::new().build())
         .setup(|app| {
             #[cfg(target_os = "macos")]
-            app.set_activation_policy(tauri::ActivationPolicy::Accessory);
+            {
+                app.set_activation_policy(tauri::ActivationPolicy::Accessory);
+                macos::show_menu_images();
+            }
             let settings_path = app.path().app_config_dir()?.join("settings.json");
             let cli_source = CliSource::find(app.handle());
             let mut controller = Controller {
