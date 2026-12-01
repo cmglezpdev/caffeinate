@@ -1,6 +1,10 @@
 #![cfg(unix)]
-use caffeinate_desktop::install::{InstallError, Method, install, installed};
-use std::{fs, os::unix::fs::symlink, path::PathBuf};
+use caffeinate_desktop::install::{InstallError, Method, directory_label, install, installed};
+use std::{
+    fs,
+    os::unix::fs::symlink,
+    path::{Path, PathBuf},
+};
 
 struct Fixture {
     source: PathBuf,
@@ -108,4 +112,16 @@ fn an_app_opened_from_a_quarantine_path_is_refused() {
         Err(InstallError::Temporary)
     ));
     assert!(!f.dirs[1].join("caff").exists());
+}
+
+#[test]
+fn directory_labels_shorten_only_the_home_directory() {
+    let home = Path::new("/Users/me");
+    for (target, label) in [
+        ("/Users/me/.local/bin/caff", "~/.local/bin"),
+        ("/usr/local/bin/caff", "/usr/local/bin"),
+        ("/Users/meg/bin/caff", "/Users/meg/bin"),
+    ] {
+        assert_eq!(directory_label(Path::new(target), home), label);
+    }
 }

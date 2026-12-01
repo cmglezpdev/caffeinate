@@ -1,7 +1,6 @@
 use crate::settings::Settings;
 use caffeinate_core::{ClockFormat, State, Until, format_deadline};
 use chrono::{DateTime, Local, TimeDelta, Timelike};
-use std::path::PathBuf;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Action {
@@ -18,7 +17,8 @@ pub enum Action {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum CliTool {
     NotInstalled,
-    Installed(PathBuf),
+    /// The directory that holds `caff`, as people write it.
+    Installed(String),
 }
 
 pub struct MenuState {
@@ -31,6 +31,10 @@ pub struct MenuState {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Item {
+    Status {
+        label: String,
+        active: bool,
+    },
     Entry {
         label: String,
         action: Option<Action>,
@@ -102,11 +106,23 @@ pub fn menu_model(
             )
         })
         .collect();
-    let mut items = vec![
-        Item::Entry {
-            label: status,
+    let mut preferences = vec![Item::Check {
+        label: "Launch at Login".into(),
+        action: Action::ToggleLaunchAtLogin,
+        checked: state.launch_at_login,
+    }];
+    preferences.extend(state.cli.as_ref().map(|cli| match cli {
+        CliTool::NotInstalled => entry("Install Command Line Tool", Action::InstallCli, true),
+        CliTool::Installed(dir) => Item::Entry {
+            label: format!("Command Line Tool: caff in {dir}"),
             action: None,
             enabled: false,
+        },
+    }));
+    let items = vec![
+        Item::Status {
+            label: status,
+            active,
         },
         Item::Separator,
         if active {
@@ -136,20 +152,11 @@ pub fn menu_model(
             checked: settings.keep_display_on,
         },
         Item::Separator,
-        Item::Check {
-            label: "Launch at Login".into(),
-            action: Action::ToggleLaunchAtLogin,
-            checked: state.launch_at_login,
+        Item::Submenu {
+            label: "Settings".into(),
+            items: preferences,
         },
+        entry("Quit Caffeinate", Action::Quit, true),
     ];
-    items.extend(state.cli.as_ref().map(|cli| match cli {
-        CliTool::NotInstalled => entry("Install Command Line Tool", Action::InstallCli, true),
-        CliTool::Installed(path) => Item::Entry {
-            label: format!("Command Line Tool: {}", path.display()),
-            action: None,
-            enabled: false,
-        },
-    }));
-    items.push(entry("Quit Caffeinate", Action::Quit, true));
     MenuModel { active, items }
 }

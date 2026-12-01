@@ -1,10 +1,13 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+#[cfg(target_os = "macos")]
+mod macos;
+
 use caffeinate_core::{
     ClockFormat, Command, Engine, Inhibitor, Session, State, Until, clock_format,
 };
 use caffeinate_desktop::{
-    install::{Method, install, installed},
+    install::{Method, directory_label, install, installed},
     model::{Action, CliTool, Item, MenuModel, MenuState, menu_model},
     settings::Settings,
 };
@@ -12,7 +15,7 @@ use chrono::{Local, TimeDelta};
 use std::{collections::HashMap, path::PathBuf, sync::Mutex, time::Duration};
 use tauri::{
     Manager,
-    menu::{CheckMenuItem, IsMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu},
+    menu::{CheckMenuItem, IconMenuItem, IsMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu},
     tray::TrayIconBuilder,
 };
 use tauri_plugin_autostart::ManagerExt;
@@ -20,6 +23,7 @@ use tauri_plugin_autostart::ManagerExt;
 enum NativeItem {
     Plain(MenuItem<tauri::Wry>),
     Check(CheckMenuItem<tauri::Wry>),
+    Status(IconMenuItem<tauri::Wry>),
 }
 struct NativeEntry {
     item: NativeItem,
@@ -27,6 +31,7 @@ struct NativeEntry {
 }
 struct CliSource {
     path: PathBuf,
+    home: PathBuf,
     dirs: Vec<PathBuf>,
     method: Method,
 }
@@ -42,19 +47,20 @@ impl CliSource {
         } else {
             return None;
         };
+        let home = app.path().home_dir().ok()?;
         Some(Self {
             path: std::env::current_exe().ok()?.with_file_name("caff"),
-            dirs: vec![
-                "/usr/local/bin".into(),
-                app.path().home_dir().ok()?.join(".local/bin"),
-            ],
+            dirs: vec!["/usr/local/bin".into(), home.join(".local/bin")],
+            home,
             method,
         })
     }
 
     fn status(&self) -> CliTool {
-        installed(&self.path, &self.dirs, self.method)
-            .map_or(CliTool::NotInstalled, CliTool::Installed)
+        match installed(&self.path, &self.dirs, self.method) {
+            Some(target) => CliTool::Installed(directory_label(&target, &self.home)),
+            None => CliTool::NotInstalled,
+        }
     }
 
     fn install(&self) -> Result<(), String> {
@@ -89,6 +95,24 @@ fn append(
     for item in items {
         let id = entries.len().to_string();
         match item {
+            Item::Status { label, active } => {
+                let item = IconMenuItem::with_id(
+                    app,
+                    &id,
+                    label,
+                    false,
+                    Some(dot(*active)),
+                    None::<&str>,
+                )?;
+                append_to(&item)?;
+                entries.insert(
+                    id,
+                    NativeEntry {
+                        item: NativeItem::Status(item),
+                        action: None,
+                    },
+                );
+            }
             Item::Entry {
                 label,
                 action,
@@ -135,7 +159,7 @@ fn leaves(items: &[Item]) -> Vec<&Item> {
     items
         .iter()
         .flat_map(|item| match item {
-            Item::Entry { .. } | Item::Check { .. } => vec![item],
+            Item::Status { .. } | Item::Entry { .. } | Item::Check { .. } => vec![item],
             Item::Submenu { items, .. } => leaves(items),
             Item::Separator => vec![],
         })
@@ -183,6 +207,10 @@ impl Controller {
                     item.set_text(label)?;
                     item.set_enabled(*enabled)?;
                     entry.action = action.clone();
+                }
+                (NativeItem::Status(item), Item::Status { label, active }) => {
+                    item.set_text(label)?;
+                    item.set_icon(Some(dot(*active)))?;
                 }
                 (NativeItem::Check(item), Item::Check { checked, .. }) => {
                     item.set_checked(*checked)?;
@@ -307,13 +335,25 @@ fn icon(active: bool) -> tauri::image::Image<'static> {
     tauri::image::Image::from_bytes(bytes).expect("committed PNG icon")
 }
 
+fn dot(active: bool) -> tauri::image::Image<'static> {
+    let bytes: &[u8] = if active {
+        include_bytes!("../icons/dot-active.png")
+    } else {
+        include_bytes!("../icons/dot-idle.png")
+    };
+    tauri::image::Image::from_bytes(bytes).expect("committed PNG icon")
+}
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|_, _, _| {}))
         .plugin(tauri_plugin_autostart::Builder::new().build())
         .setup(|app| {
             #[cfg(target_os = "macos")]
-            app.set_activation_policy(tauri::ActivationPolicy::Accessory);
+            {
+                app.set_activation_policy(tauri::ActivationPolicy::Accessory);
+                macos::show_menu_images();
+            }
             let settings_path = app.path().app_config_dir()?.join("settings.json");
             let cli_source = CliSource::find(app.handle());
             let mut controller = Controller {
