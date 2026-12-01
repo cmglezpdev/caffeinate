@@ -21,23 +21,36 @@ install_macos() {
 	# uname reports x86_64 in a shell that runs under Rosetta.
 	if [ "$(sysctl -n hw.optional.arm64 2>/dev/null)" = 1 ]; then arch=aarch64; else arch=x64; fi
 
-	apps=${CAFFEINATE_DIR:-/Applications}
-	[ -w "$apps" ] || apps=$HOME/Applications
+	if [ -n "${CAFFEINATE_DIR:-}" ]; then
+		apps=$CAFFEINATE_DIR
+	elif [ -w /Applications ]; then
+		apps=/Applications
+	else
+		apps=$HOME/Applications
+	fi
 	mkdir -p "$apps"
+	apps=$(cd "$apps" && pwd -P)
 	app=$apps/Caffeinate.app
-	if pgrep -f "$app/Contents/MacOS/caffeinate-desktop" >/dev/null; then
+	# pgrep would read the path as a regular expression.
+	# shellcheck disable=SC2009
+	if ps -axo comm= | grep -Fqx "$app/Contents/MacOS/caffeinate-desktop"; then
 		fail "quit Caffeinate, then run this again"
 	fi
 
 	download "$arch.dmg"
 	mount=$tmp/mount
 	hdiutil attach -quiet -nobrowse -readonly -mountpoint "$mount" "$file"
-	ditto "$mount/Caffeinate.app" "$tmp/Caffeinate.app"
+	# On the same volume as the app, so that replacing it is only a rename.
+	stage=$(mktemp -d "$apps/.caffeinate.XXXXXX")
+	ditto "$mount/Caffeinate.app" "$stage/new.app"
 	hdiutil detach -quiet "$mount"
-	codesign --verify --deep --strict "$tmp/Caffeinate.app"
+	codesign --verify --deep --strict "$stage/new.app"
 
-	rm -rf "$app"
-	mv "$tmp/Caffeinate.app" "$app"
+	if [ -e "$app" ]; then mv "$app" "$stage/old.app"; fi
+	if ! mv "$stage/new.app" "$app"; then
+		if [ -e "$stage/old.app" ]; then mv "$stage/old.app" "$app"; fi
+		fail "could not write $app"
+	fi
 	echo "Installed $app"
 	echo "Open it with: open \"$app\""
 }
@@ -73,7 +86,8 @@ main() {
 
 	tmp=$(mktemp -d)
 	mount=
-	trap '[ -z "$mount" ] || hdiutil detach -quiet "$mount" 2>/dev/null || true; rm -rf "$tmp"' EXIT
+	stage=
+	trap '[ -z "$mount" ] || hdiutil detach -quiet "$mount" 2>/dev/null || true; rm -rf "$tmp" ${stage:+"$stage"}' EXIT
 	trap 'exit 1' HUP INT TERM
 
 	url=$(curl -fsSLI -o /dev/null -w '%{url_effective}' "$repo/releases/latest")

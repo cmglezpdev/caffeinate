@@ -29,7 +29,8 @@ jobs:
           open /Applications/Caffeinate.app
           sleep 5
           pgrep -f /Applications/Caffeinate.app/Contents/MacOS/caffeinate-desktop
-          if sh < install.sh; then exit 1; fi # the app is open
+          if sh < install.sh 2> error.txt; then exit 1; fi # the app is open
+          grep -Fx 'install.sh: quit Caffeinate, then run this again' error.txt
       - name: Install with apt
         if: runner.os == 'Linux'
         run: |
