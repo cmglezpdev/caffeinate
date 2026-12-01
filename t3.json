@@ -3,7 +3,7 @@
   "scripts": [
     {
       "name": "Setup worktree",
-      "command": "bash \"$T3CODE_PROJECT_ROOT/scripts/setup-worktree.sh\"",
+      "command": "bash \"$(git rev-parse --path-format=absolute --git-common-dir)/../scripts/setup-worktree.sh\"",
       "icon": "configure",
       "runOnWorktreeCreate": true,
       "async": false
