@@ -35,15 +35,47 @@ fn idle() {
     let m = model(State::Idle, ClockFormat::TwelveHour);
     assert_eq!(status(&m), "Inactive");
     assert!(!m.active);
-    assert!(matches!(
-        &m.items[5],
-        Item::Entry {
-            action: Some(Action::Stop),
-            enabled: false,
-            ..
-        }
-    ));
 }
+
+#[test]
+fn one_item_turns_the_session_on_and_off() {
+    let active = |until| {
+        State::Active(Session {
+            until,
+            keep_display_on: false,
+        })
+    };
+    let deadline = Until::At(now() + chrono::TimeDelta::hours(1));
+    for (state, label, action) in [
+        (State::Idle, "Turn On", Action::Indefinite),
+        (active(Until::Indefinite), "Turn Off", Action::Stop),
+        (active(deadline), "Turn Off", Action::Stop),
+    ] {
+        let m = model(state, ClockFormat::TwelveHour);
+        let switches: Vec<_> = m
+            .items
+            .iter()
+            .filter(|item| {
+                matches!(
+                    item,
+                    Item::Entry {
+                        action: Some(Action::Indefinite | Action::Stop),
+                        ..
+                    }
+                )
+            })
+            .collect();
+        assert_eq!(
+            switches,
+            [&Item::Entry {
+                label: label.into(),
+                action: Some(action),
+                enabled: true,
+            }]
+        );
+    }
+}
+
 #[test]
 fn indefinite() {
     let m = model(
@@ -158,8 +190,8 @@ fn checkboxes_show_the_current_choices() {
         assert_eq!(
             checks,
             [
-                ("Launch at Login", launch_at_login),
-                ("Keep Display On", keep_display_on)
+                ("Also Keep Display On", keep_display_on),
+                ("Launch at Login", launch_at_login)
             ]
         );
     }

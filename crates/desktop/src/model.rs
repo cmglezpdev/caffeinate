@@ -109,7 +109,11 @@ pub fn menu_model(
             enabled: false,
         },
         Item::Separator,
-        entry("Keep Awake Indefinitely", Action::Indefinite, true),
+        if active {
+            entry("Turn Off", Action::Stop, true)
+        } else {
+            entry("Turn On", Action::Indefinite, true)
+        },
         Item::Submenu {
             label: "For".into(),
             items: [
@@ -126,19 +130,17 @@ pub fn menu_model(
             label: "Until".into(),
             items: until,
         },
-        entry("Turn Off", Action::Stop, active),
+        Item::Check {
+            label: "Also Keep Display On".into(),
+            action: Action::ToggleKeepDisplayOn,
+            checked: settings.keep_display_on,
+        },
         Item::Separator,
         Item::Check {
             label: "Launch at Login".into(),
             action: Action::ToggleLaunchAtLogin,
             checked: state.launch_at_login,
         },
-        Item::Check {
-            label: "Keep Display On".into(),
-            action: Action::ToggleKeepDisplayOn,
-            checked: settings.keep_display_on,
-        },
-        Item::Separator,
     ];
     items.extend(state.cli.as_ref().map(|cli| match cli {
         CliTool::NotInstalled => entry("Install Command Line Tool", Action::InstallCli, true),
@@ -148,6 +150,6 @@ pub fn menu_model(
             enabled: false,
         },
     }));
-    items.push(entry("Quit", Action::Quit, true));
+    items.push(entry("Quit Caffeinate", Action::Quit, true));
     MenuModel { active, items }
 }
