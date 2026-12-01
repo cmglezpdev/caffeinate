@@ -44,15 +44,18 @@ pub fn directory_label(target: &Path, home: &Path) -> String {
     }
 }
 
+/// Whether macOS runs the app from a disk image or a quarantine path.
+pub fn is_temporary(path: &Path) -> bool {
+    let text = path.to_string_lossy();
+    text.starts_with("/Volumes/") || text.contains("/AppTranslocation/")
+}
+
 /// Install into the first of `dirs` that accepts the file.
 pub fn install(source: &Path, dirs: &[PathBuf], method: Method) -> Result<PathBuf, InstallError> {
     if !source.is_file() {
         return Err(InstallError::Missing);
     }
-    let text = source.to_string_lossy();
-    if method == Method::Link
-        && (text.starts_with("/Volumes/") || text.contains("/AppTranslocation/"))
-    {
+    if method == Method::Link && is_temporary(source) {
         return Err(InstallError::Temporary);
     }
     if let Some(target) = installed(source, dirs, method) {

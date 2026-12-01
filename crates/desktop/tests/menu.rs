@@ -1,6 +1,6 @@
 use caffeinate_core::{ClockFormat, Session, State, Until};
 use caffeinate_desktop::{
-    model::{Action, CliTool, Item, MenuState, menu_model},
+    model::{Action, CliTool, Item, MenuState, UpdateStatus, menu_model},
     settings::Settings,
 };
 use chrono::{Local, TimeZone};
@@ -13,6 +13,7 @@ fn model(state: State, format: ClockFormat) -> caffeinate_desktop::model::MenuMo
             session: state,
             launch_at_login: false,
             cli: None,
+            update: None,
             error: None,
         },
         &Settings::default(),
@@ -171,6 +172,7 @@ fn acquisition_error_is_visible() {
             session: State::Idle,
             launch_at_login: false,
             cli: None,
+            update: None,
             error: Some("could not prevent sleep: denied".into()),
         },
         &Settings::default(),
@@ -188,6 +190,7 @@ fn checkboxes_show_the_current_choices() {
                 session: State::Idle,
                 launch_at_login,
                 cli: None,
+                update: None,
                 error: None,
             },
             &Settings { keep_display_on },
@@ -219,6 +222,7 @@ fn command_line_tool_entry_follows_its_installation() {
                 session: State::Idle,
                 launch_at_login: false,
                 cli,
+                update: None,
                 error: None,
             },
             &Settings::default(),
@@ -241,4 +245,65 @@ fn command_line_tool_entry_follows_its_installation() {
         entry(Some(CliTool::Installed("~/.local/bin".into()))),
         Some(("Command Line Tool: caff in ~/.local/bin".into(), false))
     );
+}
+
+#[test]
+fn update_item_offers_the_next_step() {
+    let item = |update| {
+        let m = menu_model(
+            &MenuState {
+                session: State::Idle,
+                launch_at_login: false,
+                cli: None,
+                update,
+                error: None,
+            },
+            &Settings::default(),
+            now(),
+            ClockFormat::TwelveHour,
+        );
+        settings_items(&m).get(1).cloned()
+    };
+    let version = || "0.2.0".to_string();
+    for (status, label, action) in [
+        (
+            UpdateStatus::Idle,
+            "Check for Updates",
+            Some(Action::CheckForUpdates),
+        ),
+        (UpdateStatus::Checking, "Checking for Updates…", None),
+        (
+            UpdateStatus::Available(version()),
+            "Download Caffeinate 0.2.0",
+            Some(Action::DownloadUpdate),
+        ),
+        (
+            UpdateStatus::Downloading {
+                version: version(),
+                percent: 45,
+            },
+            "Downloading Caffeinate 0.2.0… 45%",
+            None,
+        ),
+        (
+            UpdateStatus::Ready(version()),
+            "Install Caffeinate 0.2.0 and Restart",
+            Some(Action::InstallUpdate),
+        ),
+        (
+            UpdateStatus::Installing(version()),
+            "Installing Caffeinate 0.2.0…",
+            None,
+        ),
+    ] {
+        assert_eq!(
+            item(Some(status)),
+            Some(Item::Entry {
+                label: label.into(),
+                enabled: action.is_some(),
+                action,
+            })
+        );
+    }
+    assert_eq!(item(None), None);
 }

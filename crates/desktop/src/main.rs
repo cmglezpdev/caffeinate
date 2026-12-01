@@ -2,6 +2,7 @@
 
 #[cfg(target_os = "macos")]
 mod macos;
+mod updates;
 
 use caffeinate_core::{
     ClockFormat, Command, Engine, Inhibitor, Session, State, Until, clock_format,
@@ -24,6 +25,7 @@ use tauri::{
     tray::{TrayIcon, TrayIconBuilder},
 };
 use tauri_plugin_autostart::ManagerExt;
+use updates::{Next, Outcome, Updates};
 
 enum NativeItem {
     Plain(MenuItem<tauri::Wry>),
@@ -85,6 +87,7 @@ struct Controller {
     launch_at_login: bool,
     cli_source: Option<CliSource>,
     cli: Option<CliTool>,
+    updates: Option<Updates>,
     error: Option<String>,
     clock: ClockFormat,
     model: MenuModel,
@@ -180,6 +183,7 @@ impl Controller {
                 session: self.engine.state(),
                 launch_at_login: self.launch_at_login,
                 cli: self.cli.clone(),
+                update: self.updates.as_ref().map(Updates::status),
                 error: self.error.clone(),
             },
             &self.settings,
@@ -301,6 +305,26 @@ impl Controller {
         result
     }
 
+    fn update(&mut self, step: impl FnOnce(&mut Updates)) -> Result<(), String> {
+        self.updates.as_mut().map(step);
+        Ok(())
+    }
+
+    fn finish_update(&mut self, outcome: Outcome, app: &tauri::AppHandle) -> Next {
+        let Some(updates) = &mut self.updates else {
+            return Next::Nothing;
+        };
+        let current = app.package_info().version.to_string();
+        let next = updates.finish(outcome, &current, self.model.active);
+        if matches!(next, Next::Restart) {
+            let _ = self.stop();
+        }
+        if let Err(error) = self.refresh(app) {
+            eprintln!("menu update failed: {error}");
+        }
+        next
+    }
+
     fn dispatch(&mut self, action: Action, app: &tauri::AppHandle) {
         let now = Local::now();
         let result = match action {
@@ -311,6 +335,9 @@ impl Controller {
             Action::ToggleLaunchAtLogin => self.toggle_launch_at_login(app),
             Action::ToggleKeepDisplayOn => self.toggle_keep_display_on(),
             Action::InstallCli => self.install_cli(),
+            Action::CheckForUpdates => self.update(|updates| updates.check(app, report(app))),
+            Action::DownloadUpdate => self.update(|updates| updates.download(report(app))),
+            Action::InstallUpdate => self.update(|updates| updates.install(report(app))),
             Action::Quit => {
                 let _ = self.stop();
                 app.exit(0);
@@ -322,6 +349,40 @@ impl Controller {
             eprintln!("menu update failed: {error}");
         }
     }
+}
+
+fn finish_update(app: &tauri::AppHandle, outcome: Outcome) {
+    let handle = app.clone();
+    let queued = app.run_on_main_thread(move || {
+        let next = handle
+            .state::<Mutex<Controller>>()
+            .lock()
+            .expect("controller lock")
+            .finish_update(outcome, &handle);
+        match next {
+            Next::Nothing => {}
+            Next::Show(prompt) => {
+                let app = handle.clone();
+                prompt.show(&handle, move |action| {
+                    let handle = app.clone();
+                    let _ = app.run_on_main_thread(move || {
+                        let state = handle.state::<Mutex<Controller>>();
+                        let mut controller = state.lock().expect("controller lock");
+                        controller.dispatch(action, &handle);
+                    });
+                });
+            }
+            Next::Restart => handle.request_restart(),
+        }
+    });
+    if let Err(error) = queued {
+        eprintln!("update failed: {error}");
+    }
+}
+
+fn report(app: &tauri::AppHandle) -> impl FnOnce(Outcome) + Send + 'static {
+    let app = app.clone();
+    move |outcome| finish_update(&app, outcome)
 }
 
 /// A full cup's PNG is a strip of this many frames. The steam rests on the first.
@@ -407,6 +468,8 @@ fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|_, _, _| {}))
         .plugin(tauri_plugin_autostart::Builder::new().build())
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             #[cfg(target_os = "macos")]
             {
@@ -422,6 +485,7 @@ fn main() {
                 launch_at_login: app.autolaunch().is_enabled().unwrap_or(false),
                 cli: cli_source.as_ref().map(CliSource::status),
                 cli_source,
+                updates: Updates::supported().then(Updates::default),
                 error: None,
                 clock: clock_format(),
                 model: MenuModel::default(),

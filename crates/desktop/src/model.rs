@@ -11,6 +11,9 @@ pub enum Action {
     ToggleLaunchAtLogin,
     ToggleKeepDisplayOn,
     InstallCli,
+    CheckForUpdates,
+    DownloadUpdate,
+    InstallUpdate,
     Quit,
 }
 
@@ -21,11 +24,23 @@ pub enum CliTool {
     Installed(String),
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum UpdateStatus {
+    Idle,
+    Checking,
+    Available(String),
+    Downloading { version: String, percent: u8 },
+    Ready(String),
+    Installing(String),
+}
+
 pub struct MenuState {
     pub session: State,
     pub launch_at_login: bool,
     /// Absent where the app does not install `caff`.
     pub cli: Option<CliTool>,
+    /// Absent where the app cannot replace itself.
+    pub update: Option<UpdateStatus>,
     pub error: Option<String>,
 }
 
@@ -63,6 +78,14 @@ fn entry(label: impl Into<String>, action: Action, enabled: bool) -> Item {
         label: label.into(),
         action: Some(action),
         enabled,
+    }
+}
+
+fn disabled(label: String) -> Item {
+    Item::Entry {
+        label,
+        action: None,
+        enabled: false,
     }
 }
 
@@ -113,11 +136,25 @@ pub fn menu_model(
     }];
     preferences.extend(state.cli.as_ref().map(|cli| match cli {
         CliTool::NotInstalled => entry("Install Command Line Tool", Action::InstallCli, true),
-        CliTool::Installed(dir) => Item::Entry {
-            label: format!("Command Line Tool: caff in {dir}"),
-            action: None,
-            enabled: false,
-        },
+        CliTool::Installed(dir) => disabled(format!("Command Line Tool: caff in {dir}")),
+    }));
+    preferences.extend(state.update.as_ref().map(|update| match update {
+        UpdateStatus::Idle => entry("Check for Updates", Action::CheckForUpdates, true),
+        UpdateStatus::Checking => disabled("Checking for Updates…".into()),
+        UpdateStatus::Available(version) => entry(
+            format!("Download Caffeinate {version}"),
+            Action::DownloadUpdate,
+            true,
+        ),
+        UpdateStatus::Downloading { version, percent } => {
+            disabled(format!("Downloading Caffeinate {version}… {percent}%"))
+        }
+        UpdateStatus::Ready(version) => entry(
+            format!("Install Caffeinate {version} and Restart"),
+            Action::InstallUpdate,
+            true,
+        ),
+        UpdateStatus::Installing(version) => disabled(format!("Installing Caffeinate {version}…")),
     }));
     let items = vec![
         Item::Status {
