@@ -22,7 +22,7 @@ pub fn parse_duration(input: &str) -> Result<TimeDelta, ParseError> {
         if digits == 0 {
             return Err(ParseError::Duration);
         }
-        let n: u64 = rest[..digits].parse().map_err(|_| ParseError::Overflow)?;
+        let number = &rest[..digits];
         rest = rest[digits..].trim_start();
         let letters = rest.bytes().take_while(u8::is_ascii_alphabetic).count();
         let unit = match rest[..letters].to_ascii_lowercase().as_str() {
@@ -35,6 +35,7 @@ pub fn parse_duration(input: &str) -> Result<TimeDelta, ParseError> {
             return Err(ParseError::Duration);
         }
         previous = unit;
+        let n: u64 = number.parse().map_err(|_| ParseError::Overflow)?;
         seconds = seconds
             .checked_add(n.checked_mul(unit).ok_or(ParseError::Overflow)?)
             .ok_or(ParseError::Overflow)?;

@@ -9,8 +9,9 @@
   "app": {
     "windows": [],
     "security": {
-      "csp": "default-src 'none'"
-    }
+      "csp": "default-src 'none'; script-src 'self'; style-src 'self'; connect-src ipc: http://ipc.localhost"
+    },
+    "withGlobalTauri": true
   },
   "bundle": {
     "active": true,

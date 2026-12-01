@@ -245,3 +245,132 @@ fn command_line_tool_entry_follows_its_installation() {
         Some(("Command Line Tool: caff in ~/.local/bin".into(), false))
     );
 }
+
+fn with_durations(minutes: &[u32]) -> caffeinate_desktop::model::MenuModel {
+    menu_model(
+        &MenuState {
+            session: State::Idle,
+            launch_at_login: false,
+            cli: None,
+            error: None,
+        },
+        &Settings {
+            durations: minutes
+                .iter()
+                .map(|minutes| caffeinate_desktop::preset::Preset::try_from(*minutes).unwrap())
+                .collect(),
+            ..Settings::default()
+        },
+        now(),
+        ClockFormat::TwelveHour,
+    )
+}
+
+#[test]
+fn for_menu_shows_sorted_presets_and_always_offers_custom() {
+    for (minutes, labels) in [
+        (vec![], vec![]),
+        (
+            vec![40, 60, 120, 180],
+            vec!["40 minutes", "1 hour", "2 hours", "3 hours"],
+        ),
+        (
+            vec![360, 20, 90, 20],
+            vec!["20 minutes", "1 hour 30 minutes", "6 hours"],
+        ),
+    ] {
+        let m = with_durations(&minutes);
+        let Item::Submenu { label, items } = &m.items[3] else {
+            panic!("For submenu")
+        };
+        assert_eq!(label, "For");
+        let presets: Vec<_> = items
+            .iter()
+            .filter_map(|item| match item {
+                Item::Entry {
+                    label,
+                    action: Some(Action::For(preset)),
+                    enabled: true,
+                } => Some((label.as_str(), *preset)),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            presets.iter().map(|(label, _)| *label).collect::<Vec<_>>(),
+            labels
+        );
+        for (label, preset) in &presets {
+            assert_eq!(*label, preset.label());
+        }
+        assert_eq!(
+            items.last(),
+            Some(&Item::Entry {
+                label: "Custom…".into(),
+                action: Some(Action::OpenCustom),
+                enabled: true
+            })
+        );
+        assert_eq!(
+            items
+                .iter()
+                .filter(|item| matches!(item, Item::Separator))
+                .count(),
+            usize::from(!labels.is_empty())
+        );
+        assert_eq!(
+            items.len(),
+            presets.len() + 1 + usize::from(!presets.is_empty())
+        );
+        if !presets.is_empty() {
+            assert_eq!(items[items.len() - 2], Item::Separator);
+        }
+    }
+}
+
+#[test]
+fn remaining_time_uses_hours_and_minutes_and_rounds_up() {
+    for (seconds, expected) in [
+        (0, "0 min left"),
+        (1, "1 min left"),
+        (42 * 60, "42 min left"),
+        (3599, "1 h left"),
+        (6 * 3600, "6 h left"),
+        (5 * 3600 + 12 * 60, "5 h 12 min left"),
+        (48 * 3600, "48 h left"),
+    ] {
+        let m = model(
+            State::Active(Session {
+                until: Until::At(now() + chrono::TimeDelta::seconds(seconds)),
+                keep_display_on: false,
+            }),
+            ClockFormat::TwelveHour,
+        );
+        assert!(
+            status(&m).ends_with(&format!("({expected})")),
+            "{}",
+            status(&m)
+        );
+    }
+}
+
+#[test]
+fn structure_changes_only_when_item_kinds_or_nested_counts_change() {
+    let original = with_durations(&[40, 60]);
+    assert!(original.same_structure(&with_durations(&[20, 90])));
+    assert!(!original.same_structure(&with_durations(&[])));
+    assert!(!original.same_structure(&with_durations(&[40, 60, 120])));
+    let active = model(
+        State::Active(Session {
+            until: Until::Indefinite,
+            keep_display_on: false,
+        }),
+        ClockFormat::TwelveHour,
+    );
+    assert!(model(State::Idle, ClockFormat::TwelveHour).same_structure(&active));
+    let mut different_kind = original.clone();
+    let Item::Submenu { items, .. } = &mut different_kind.items[3] else {
+        panic!("For submenu")
+    };
+    items[0] = Item::Separator;
+    assert!(!original.same_structure(&different_kind));
+}

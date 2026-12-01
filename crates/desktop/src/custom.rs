@@ -24,22 +24,17 @@ pub fn time_example(format: ClockFormat) -> &'static str {
     }
 }
 
-impl InputError {
-    pub fn message(&self, format: ClockFormat) -> String {
-        match self {
-            Self::DurationOrTime(_) => Self::DurationOrTime(time_example(format)).to_string(),
-            _ => self.to_string(),
-        }
-    }
-}
-
-pub fn parse_until(input: &str, now: DateTime<Local>) -> Result<DateTime<Local>, InputError> {
+pub fn parse_until(
+    input: &str,
+    now: DateTime<Local>,
+    format: ClockFormat,
+) -> Result<DateTime<Local>, InputError> {
     match parse_duration(input) {
         Ok(delta) => now.checked_add_signed(delta).ok_or(InputError::Overflow),
         Err(ParseError::Duration) => parse_clock(input, now).map_err(|error| match error {
             ParseError::NonexistentTime => InputError::NonexistentTime,
             ParseError::Overflow => InputError::Overflow,
-            _ => InputError::DurationOrTime("6:30 PM"),
+            _ => InputError::DurationOrTime(time_example(format)),
         }),
         Err(_) => Err(InputError::Overflow),
     }

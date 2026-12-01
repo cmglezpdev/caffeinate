@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Caffeinate</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="main.js" defer></script>
+</head>
+<body>
+  <h1>Keep awake once</h1>
+  <form id="start-form">
+    <input id="session-input" type="text" aria-label="Duration or time" aria-describedby="start-error" autofocus autocomplete="off" spellcheck="false">
+    <button class="primary">Start</button>
+  </form>
+  <p id="start-error" class="error" aria-live="polite"></p>
+  <hr>
+  <h1>Durations in the menu</h1>
+  <ul id="durations" aria-label="Durations in the menu"></ul>
+  <p id="empty" hidden>No durations yet.</p>
+  <form id="add-form">
+    <input id="duration-input" type="text" aria-label="New duration" aria-describedby="add-error" placeholder="Add a duration, such as 45m" autocomplete="off" spellcheck="false">
+    <button>Add</button>
+  </form>
+  <p id="add-error" class="error" aria-live="polite"></p>
+</body>
+</html>

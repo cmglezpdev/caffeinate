@@ -1,0 +1,156 @@
+use crate::Controller;
+use caffeinate_core::Until;
+use caffeinate_desktop::{
+    custom::{parse_until, time_example},
+    preset::Preset,
+};
+use chrono::Local;
+use serde::Serialize;
+use std::sync::Mutex;
+use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
+
+const LABEL: &str = "custom";
+
+#[derive(Serialize)]
+pub(crate) struct DurationView {
+    minutes: u32,
+    label: String,
+}
+
+#[derive(Serialize)]
+pub(crate) struct View {
+    durations: Vec<DurationView>,
+    time_example: &'static str,
+}
+
+impl Controller {
+    fn custom_view(&self) -> View {
+        View {
+            durations: self
+                .settings
+                .durations
+                .iter()
+                .map(|preset| DurationView {
+                    minutes: (*preset).into(),
+                    label: preset.label(),
+                })
+                .collect(),
+            time_example: time_example(self.clock),
+        }
+    }
+
+    fn edit_durations(
+        &mut self,
+        app: &tauri::AppHandle,
+        preset: Preset,
+        add: bool,
+    ) -> Result<View, String> {
+        let old = self.settings.durations.clone();
+        let changed = if add {
+            self.settings.durations.insert(preset)
+        } else {
+            self.settings.durations.remove(&preset)
+        };
+        if changed {
+            if let Err(error) = self.settings.save(&self.settings_path) {
+                self.settings.durations = old;
+                return Err(format!("Could not save settings: {error}"));
+            }
+            self.refresh(app).map_err(|error| error.to_string())?;
+        }
+        Ok(self.custom_view())
+    }
+
+    pub(crate) fn open_custom(&mut self, app: &tauri::AppHandle) -> Result<(), String> {
+        if let Some(window) = app.get_webview_window(LABEL) {
+            return window.set_focus().map_err(|error| error.to_string());
+        }
+        if std::mem::replace(&mut self.opening_custom, true) {
+            return Ok(());
+        }
+        let app = app.clone();
+        // Building a window inside a menu handler deadlocks on Windows.
+        std::thread::spawn(move || {
+            let built = WebviewWindowBuilder::new(&app, LABEL, WebviewUrl::default())
+                .title("Caffeinate")
+                .inner_size(320.0, 400.0)
+                .resizable(false)
+                .maximizable(false)
+                .minimizable(false)
+                .center()
+                .build()
+                // An app without a Dock icon opens its window behind the others.
+                .and_then(|window| window.set_focus());
+            let handle = app.clone();
+            let _ = app.run_on_main_thread(move || {
+                let state = handle.state::<Mutex<Controller>>();
+                let mut controller = state.lock().expect("controller lock");
+                controller.opening_custom = false;
+                if let Err(error) = built {
+                    controller.error = Some(format!("could not open the window: {error}"));
+                    if let Err(error) = controller.refresh(&handle) {
+                        eprintln!("menu update failed: {error}");
+                    }
+                }
+            });
+        });
+        Ok(())
+    }
+}
+
+#[tauri::command]
+pub(crate) fn custom_view(state: tauri::State<'_, Mutex<Controller>>) -> View {
+    state.lock().expect("controller lock").custom_view()
+}
+
+#[tauri::command]
+pub(crate) fn start_custom(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, Mutex<Controller>>,
+    input: String,
+) -> Result<(), String> {
+    {
+        let mut controller = state.lock().expect("controller lock");
+        let at = parse_until(&input, Local::now(), controller.clock)
+            .map_err(|error| error.to_string())?;
+        controller.start(Until::At(at))?;
+        controller.error = None;
+        controller
+            .refresh(&app)
+            .map_err(|error| error.to_string())?;
+    }
+    close_custom(app)
+}
+
+#[tauri::command]
+pub(crate) fn add_duration(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, Mutex<Controller>>,
+    input: String,
+) -> Result<View, String> {
+    let preset = Preset::parse(&input).map_err(|error| error.to_string())?;
+    state
+        .lock()
+        .expect("controller lock")
+        .edit_durations(&app, preset, true)
+}
+
+#[tauri::command]
+pub(crate) fn remove_duration(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, Mutex<Controller>>,
+    preset: Preset,
+) -> Result<View, String> {
+    state
+        .lock()
+        .expect("controller lock")
+        .edit_durations(&app, preset, false)
+}
+
+#[tauri::command]
+pub(crate) fn close_custom(app: tauri::AppHandle) -> Result<(), String> {
+    if let Some(window) = app.get_webview_window(LABEL) {
+        window.close().map_err(|error| error.to_string())?;
+    }
+    Ok(())
+}
