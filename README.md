@@ -103,6 +103,34 @@ Install [Rust](https://rustup.rs), the [Tauri prerequisites](https://tauri.app/s
 
 The installers are in `target/<target>/release/bundle`.
 
+## Test a branch before you merge it
+
+Quit any open Caffeinate first, because only one copy runs at a time.
+
+To test the app from a checkout of the branch, with no installer, run:
+
+```
+cargo run -p caffeinate-desktop
+```
+
+To test the installers, download the ones that GitHub Actions built for the branch. This needs the [GitHub CLI](https://cli.github.com). The target is `aarch64-apple-darwin` if you leave it out.
+
+```
+scripts/download-build.sh BRANCH TARGET
+```
+
+A pull request builds installers only when it changes how they are made. For any other branch, start a build first. It publishes nothing.
+
+```
+gh workflow run release.yml --ref BRANCH
+```
+
+To test the install script of the branch, run it from a checkout. It installs the latest release, not the branch. On a Mac, `CAFFEINATE_DIR` keeps the copy in `/Applications` as it is.
+
+```
+CAFFEINATE_DIR=~/Desktop ./install.sh
+```
+
 ## Make a release
 
 Use `feat:` commits to raise the minor version and `fix:` commits to raise the patch version. `chore:`, `docs:`, or `ci:` commits alone make no release.
