@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
-"""Original cup artwork. Standard library only; run from the repository root."""
+"""Menu bar cups. Standard library only; run from the repository root.
+
+The app icon and status dots come from SVG files through scripts/render-icons.sh.
+"""
 import pathlib
 import struct
 import zlib
 
 ROOT = pathlib.Path('crates/desktop/icons')
 
-def png(size, active, template=False, app=False):
+def png(size, active, template=False):
     pixels = bytearray()
     scale = 3
     for y in range(size):
@@ -23,8 +26,6 @@ def png(size, active, template=False, app=False):
                     ink = (bowl and (not inner or (active and v >= 14))) or handle or (5 <= u <= 27 and 29 <= v <= 31)
                     if ink:
                         samples.append((0,0,0,255) if template else (255,255,255,255))
-                    elif app:
-                        samples.append((31,92,96,255))
                     elif not template and (bowl or (4 <= u <= 28 and 28 <= v <= 32) or ((u-26)/7)**2+((v-17)/7.5)**2 <= 1):
                         samples.append((28,64,67,255))
                     else:
@@ -39,12 +40,3 @@ for active, name in [(False,'empty'),(True,'full')]:
     (ROOT/f'{name}-template.png').write_bytes(png(36,active,True))
     (ROOT/f'{name}-template-18.png').write_bytes(png(18,active,True))
     (ROOT/f'{name}.png').write_bytes(png(36,active))
-(ROOT/'icon.png').write_bytes(png(512,True,app=True))
-data=png(256,True,app=True)
-(ROOT/'icon.ico').write_bytes(struct.pack('<3H',0,1,1)+struct.pack('<4B2H2I',0,0,0,0,1,32,len(data),22)+data)
-# Modern icns supports PNG representations; no host icon tools required.
-chunks=b''
-for kind, size in [(b'ic07',128),(b'ic08',256),(b'ic09',512)]:
-    data=png(size,True,app=True)
-    chunks+=kind+struct.pack('>I',len(data)+8)+data
-(ROOT/'icon.icns').write_bytes(b'icns'+struct.pack('>I',len(chunks)+8)+chunks)

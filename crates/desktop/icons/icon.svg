@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFC25C"/><stop offset="1" stop-color="#EE6A2C"/></linearGradient>
+<linearGradient id="cup" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".6" stop-color="#FFF8F1"/><stop offset="1" stop-color="#EBD9C9"/></linearGradient>
+<linearGradient id="cof" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3B1C0E"/><stop offset="1" stop-color="#7A4420"/></linearGradient>
+<filter id="sh" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="16" stdDeviation="18" flood-color="#8A2F0A" flood-opacity=".35"/></filter>
+</defs>
+<rect x="100" y="100" width="824" height="824" rx="186" fill="url(#bg)"/>
+<g fill="none" stroke="#fff" stroke-width="30" stroke-linecap="round" opacity=".9">
+<path d="M400 376 C360 336 440 306 400 262"/><path d="M490 376 C450 326 530 286 490 232"/><path d="M580 376 C540 336 620 306 580 262"/></g>
+<g filter="url(#sh)">
+<ellipse cx="490" cy="766" rx="262" ry="38" fill="#FFF3E6"/>
+<path d="M640 500 h66 a88 88 0 0 1 0 176 h-120" fill="none" stroke="#F4E6D9" stroke-width="46"/>
+<path d="M280 446 H700 V566 C700 682 628 752 540 752 H440 C352 752 280 682 280 566 Z" fill="url(#cup)"/>
+<ellipse cx="490" cy="446" rx="210" ry="44" fill="#FFFFFF"/>
+</g>
+<ellipse cx="490" cy="448" rx="182" ry="31" fill="url(#cof)"/>
+</svg>

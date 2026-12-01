@@ -14,10 +14,11 @@ pub enum Action {
     Quit,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum CliTool {
     NotInstalled,
-    Installed,
+    /// The directory that holds `caff`, as people write it.
+    Installed(String),
 }
 
 pub struct MenuState {
@@ -30,6 +31,10 @@ pub struct MenuState {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Item {
+    Status {
+        label: String,
+        active: bool,
+    },
     Entry {
         label: String,
         action: Option<Action>,
@@ -106,19 +111,18 @@ pub fn menu_model(
         action: Action::ToggleLaunchAtLogin,
         checked: state.launch_at_login,
     }];
-    preferences.extend(state.cli.map(|cli| match cli {
+    preferences.extend(state.cli.as_ref().map(|cli| match cli {
         CliTool::NotInstalled => entry("Install Command Line Tool", Action::InstallCli, true),
-        CliTool::Installed => Item::Entry {
-            label: "Command Line Tool Installed".into(),
+        CliTool::Installed(dir) => Item::Entry {
+            label: format!("Command Line Tool: caff in {dir}"),
             action: None,
             enabled: false,
         },
     }));
     let items = vec![
-        Item::Entry {
+        Item::Status {
             label: status,
-            action: None,
-            enabled: false,
+            active,
         },
         Item::Separator,
         if active {

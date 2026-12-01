@@ -22,12 +22,8 @@ fn model(state: State, format: ClockFormat) -> caffeinate_desktop::model::MenuMo
 }
 fn status(model: &caffeinate_desktop::model::MenuModel) -> &str {
     match &model.items[0] {
-        Item::Entry {
-            label,
-            enabled: false,
-            ..
-        } => label,
-        _ => panic!("disabled status"),
+        Item::Status { label, active } if *active == model.active => label,
+        _ => panic!("status that matches the session"),
     }
 }
 fn flat(items: &[Item]) -> Vec<&Item> {
@@ -242,7 +238,7 @@ fn command_line_tool_entry_follows_its_installation() {
         Some(("Install Command Line Tool".into(), true))
     );
     assert_eq!(
-        entry(Some(CliTool::Installed)),
-        Some(("Command Line Tool Installed".into(), false))
+        entry(Some(CliTool::Installed("~/.local/bin".into()))),
+        Some(("Command Line Tool: caff in ~/.local/bin".into(), false))
     );
 }

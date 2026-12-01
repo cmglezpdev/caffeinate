@@ -35,6 +35,15 @@ pub fn installed(source: &Path, dirs: &[PathBuf], method: Method) -> Option<Path
         })
 }
 
+/// The directory of `target`, with the home directory written as `~`.
+pub fn directory_label(target: &Path, home: &Path) -> String {
+    let dir = target.parent().unwrap_or(target);
+    match dir.strip_prefix(home) {
+        Ok(rest) => Path::new("~").join(rest).display().to_string(),
+        Err(_) => dir.display().to_string(),
+    }
+}
+
 /// Install into the first of `dirs` that accepts the file.
 pub fn install(source: &Path, dirs: &[PathBuf], method: Method) -> Result<PathBuf, InstallError> {
     if !source.is_file() {
