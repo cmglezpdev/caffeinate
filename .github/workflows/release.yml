@@ -40,6 +40,12 @@ jobs:
         with:
           key: ${{ matrix.target }}
       - run: scripts/bundle.sh ${{ matrix.target }} ${{ matrix.bundles }}
+      - name: Check that the disk image has a window layout
+        if: runner.os == 'macOS'
+        run: |
+          hdiutil attach -nobrowse -readonly -mountpoint mnt target/${{ matrix.target }}/release/bundle/dmg/Caffeinate_*.dmg
+          test -f mnt/.DS_Store
+          hdiutil detach mnt
       - name: Collect the files to publish
         run: |
           mkdir out
