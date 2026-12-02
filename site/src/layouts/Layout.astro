@@ -2,6 +2,7 @@
 import '@fontsource/jetbrains-mono/latin-500.css';
 import '@fontsource/jetbrains-mono/latin-700.css';
 import '../styles/global.css';
+import Analytics from '@vercel/analytics/astro';
 const title = 'Caffeinate: keep your computer awake';
 const description = 'Caffeinate keeps your computer awake while a build, a download, or any long task runs. Free and open source for macOS, Windows and Linux.';
 const url = 'https://caffeinate.cmglezp.dev/';
@@ -33,6 +34,7 @@ const imageAlt = 'Caffeinate: keep your computer awake, next to a full cup of co
     <meta name="twitter:image" content={image} />
     <meta name="twitter:image:alt" content={imageAlt} />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <Analytics />
     <script is:inline>
       (() => {
         const params = new URLSearchParams(location.search);
