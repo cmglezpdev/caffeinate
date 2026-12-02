@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/cmglezpdev/caffeinate/compare/v0.3.0...v0.4.0) (2026-12-02)
+
+
+### Features
+
+* **desktop:** choose custom times in a small window ([#9](https://github.com/cmglezpdev/caffeinate/issues/9)) ([eb6c976](https://github.com/cmglezpdev/caffeinate/commit/eb6c976064112f76d620f149433e8aecdfbe3327))
+
 ## [0.3.0](https://github.com/cmglezpdev/caffeinate/compare/v0.2.0...v0.3.0) (2026-12-02)
 
 
