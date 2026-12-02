@@ -1,0 +1,52 @@
+---
+import '@fontsource/jetbrains-mono/latin-500.css';
+import '@fontsource/jetbrains-mono/latin-700.css';
+import '../styles/global.css';
+const title = 'Caffeinate: keep your computer awake';
+const description = 'Caffeinate keeps your computer awake while a build, a download, or any long task runs. Free and open source for macOS, Windows and Linux.';
+---
+<!doctype html>
+<html lang="en" data-os="mac">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#FFC21A" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <script is:inline>
+      (() => {
+        const params = new URLSearchParams(location.search);
+        const override = params.get('os');
+        const platform = (navigator.userAgentData?.platform || navigator.userAgent || '').toLowerCase();
+        const detected = /mac|iphone|ipad/.test(platform) ? 'mac' : /win/.test(platform) ? 'windows' : /linux|x11|cros|chrome os|chromium os|android/.test(platform) ? 'linux' : 'mac';
+        document.documentElement.dataset.detectedOs = detected;
+        document.documentElement.dataset.os = ['mac', 'windows', 'linux'].includes(override) ? override : detected;
+        document.documentElement.classList.toggle('rm', params.get('rm') === '1' || matchMedia('(prefers-reduced-motion: reduce)').matches);
+      })();
+    </script>
+  </head>
+  <body><slot /></body>
+</html>
+<script>
+  import '../scripts/icons';
+  import { isOs } from '../data/platforms';
+  const detected = document.documentElement.dataset.detectedOs;
+  function updateSelection() {
+    const os = document.documentElement.dataset.os;
+    document.querySelectorAll<HTMLButtonElement>('.seg button').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.os === os)));
+    document.querySelectorAll<HTMLElement>('.youtag').forEach((tag) => { tag.textContent = os === detected ? 'Your system' : 'Selected'; });
+  }
+  document.querySelectorAll<HTMLButtonElement>('.seg button').forEach((button) => {
+    button.addEventListener('click', () => {
+      const os = button.dataset.os;
+      if (!isOs(os)) return;
+      document.documentElement.dataset.os = os;
+      updateSelection();
+      const url = new URL(location.href); url.searchParams.set('os', os); history.replaceState(null, '', url);
+    });
+  });
+  updateSelection();
+</script>

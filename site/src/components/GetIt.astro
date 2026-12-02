@@ -1,0 +1,19 @@
+---
+import { latestReleaseUrl } from '../data/release';
+import { platforms, operatingSystems } from '../data/platforms';
+import PlatformCta from './PlatformCta.astro';
+---
+<section class="get band-cream" id="get">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><span class="label">Install</span><h2>Get it</h2></div>
+      <p>One command, and the cup shows up. Free. Click a card to replay its install.</p>
+    </div>
+    <div class="oscards" id="osCards">{operatingSystems.map((os) => <PlatformCta platform={platforms[os]} os={os} card />)}</div>
+    <div class="cli-only">
+      <p>Just the CLI? With Rust installed:</p>
+      <div class="cmd"><span class="pr">$</span><code>cargo install --git https://github.com/cmglezpdev/caffeinate --locked caff</code><button class="copy" type="button" data-copy="cargo install --git https://github.com/cmglezpdev/caffeinate --locked caff">Copy</button></div>
+      <p class="note fine">Or grab a <code>caff-&lt;target&gt;</code> archive from the <a href={latestReleaseUrl}>latest release</a>.</p>
+    </div>
+  </div>
+</section>

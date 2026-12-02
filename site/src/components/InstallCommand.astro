@@ -1,0 +1,29 @@
+---
+import type { Platform } from '../data/platforms';
+interface Props { command: Platform['command']; big?: boolean }
+const { command, big = false } = Astro.props;
+---
+<div class:list={['cmd', { big }]}>
+  <span class="pr">{command.prompt}</span><code>{command.text}</code>
+  <button class="copy" type="button" data-copy={command.text} aria-live="polite">Copy</button>
+</div>
+<script>
+  document.addEventListener('click', async (event) => {
+    if (!(event.target instanceof Element)) return;
+    const button = event.target.closest<HTMLButtonElement>('[data-copy]');
+    if (!button?.dataset.copy) return;
+    event.stopPropagation();
+    try { await navigator.clipboard.writeText(button.dataset.copy); }
+    catch {
+      button.textContent = 'Select command';
+      const code = button.previousElementSibling;
+      if (code) {
+        const range = document.createRange(); range.selectNodeContents(code);
+        const selection = getSelection(); selection?.removeAllRanges(); selection?.addRange(range);
+      }
+      return;
+    }
+    button.textContent = 'Copied!'; button.classList.add('done');
+    setTimeout(() => { button.textContent = 'Copy'; button.classList.remove('done'); }, 1600);
+  }, true);
+</script>

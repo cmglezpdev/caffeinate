@@ -1,0 +1,30 @@
+---
+import type { Platform, Os } from '../data/platforms';
+import { latestReleaseUrl } from '../data/release';
+import { glyphs } from '../data/glyphs';
+import InstallCommand from './InstallCommand.astro';
+interface Props { platform: Platform; os: Os; card?: boolean }
+const { platform, os, card = false } = Astro.props;
+const Tag = card ? 'article' : 'div';
+---
+<Tag class={card ? 'osc' : 'cta platform-variant'} data-os={card ? os : undefined} data-platform={os} data-demo={card ? 'walk' : undefined} data-typed={card ? platform.typed : undefined}>
+  {card ? <>
+    <span class="youtag">Your system</span>
+    <button type="button" class="replay" aria-label={`Replay the ${platform.label} install`}>replay ↻</button>
+    <div class="hd"><svg viewBox="0 0 24 24" aria-hidden="true" set:html={glyphs[os]} /><div><h3>{platform.label}</h3><small>{platform.arch}</small></div></div>
+  </> : <div class="cta-label">Install on {platform.label} <small>{platform.arch}</small></div>}
+  <InstallCommand command={platform.command} big={!card} />
+  {card && <div class="walk">
+    <div class="steps"><span>1 · paste</span><span>2 · install</span><span>3 · cup!</span></div>
+    <div class:list={['minis', os]}>
+      <div class="tray">
+        {os === 'linux' ? <><span>Mon 5:40 PM</span><span class="rt"><i class="mcup" data-cup="full"></i><span>⏻</span></span></> : <><i class="mcup" data-cup="full"></i><span>{os === 'windows' ? 'ENG' : '⌁'}</span><span>5:40 PM</span></>}
+      </div>
+      <div class="tw"><span class="ps">{platform.command.prompt}</span> <span class="ty"></span><div class="pb"><i></i></div></div>
+      <span class="yay">in the {platform.tray}</span>
+    </div>
+  </div>}
+  <p class="note">{platform.note}</p>
+  <p class={card ? 'files' : 'alt'}>{card ? 'Files:' : 'or download:'} {platform.downloads.map((download, i) => <>{i > 0 && ' · '}<a href={latestReleaseUrl} data-asset={download.asset} data-platform-label={platform.label} data-download-label={download.label} aria-label={`Download Caffeinate for ${platform.label}, ${download.label}`}>{download.label}</a></>)}</p>
+  {platform.fileNote && <p class="note fine">{platform.fileNote}</p>}
+</Tag>

@@ -1,0 +1,30 @@
+<section class="story band-cream" id="story">
+  <div class="story-sticky">
+    <div class="wrap">
+      <h2>Without / With Caffeinate</h2>
+    </div>
+    <p class="story-cap wrap" id="storyCap" aria-live="polite">You start a big download and go to bed.</p>
+    <div class="laptops">
+      <figure class="lap lap-off" id="lapOff">
+        <span class="tag">Without</span>
+        <div class="screen"><div class="display">
+          <div class="mbar"><i class="ap"></i><i class="mcup" data-cup="empty"></i><span class="clk">11:58 PM</span></div>
+          <div class="dlwin"><div class="fn">dataset.tar.gz <span>18 GB</span></div><div class="bar"><i></i></div><div class="dlp">Downloading… 0%</div></div>
+          <div class="sleep"><b>Download paused</b><span class="zz"><i>z</i><i>z</i><i>z</i></span></div>
+        </div></div>
+        <div class="base"></div>
+      </figure>
+      <figure class="lap lap-on" id="lapOn">
+        <span class="tag">With Caffeinate</span>
+        <span class="check" aria-hidden="true">✓</span>
+        <div class="screen"><div class="display">
+          <div class="mbar"><i class="ap"></i><i class="mcup" data-cup="full"></i><span class="clk">11:58 PM</span></div>
+          <div class="dlwin"><div class="fn">dataset.tar.gz <span>18 GB</span></div><div class="bar"><i></i></div><div class="dlp">Downloading… 0%</div></div>
+        </div></div>
+        <div class="base"></div>
+      </figure>
+    </div>
+    <div class="story-meter" aria-hidden="true"><span>11:58 PM</span><span class="track"><i id="storyTrack"></i></span><span id="storyClock">11:58 PM</span></div>
+  </div>
+</section>
+<script>import "../scripts/story";</script>
