@@ -1,11 +1,12 @@
-use crate::settings::Settings;
+use crate::{preset::Preset, settings::Settings};
 use caffeinate_core::{ClockFormat, State, Until, format_deadline};
 use chrono::{DateTime, Local, TimeDelta, Timelike};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Action {
     Indefinite,
-    ForMinutes(i64),
+    For(Preset),
+    OpenCustom,
     Until(DateTime<Local>),
     Stop,
     ToggleLaunchAtLogin,
@@ -101,9 +102,9 @@ pub fn menu_model(
         State::Active(session) => match &session.until {
             Until::Indefinite => "Active indefinitely".into(),
             Until::At(at) => format!(
-                "Active until {} ({} min left)",
+                "Active until {} ({} left)",
                 format_deadline(at, &now, clock_format),
-                (at.signed_duration_since(now).num_seconds().max(0) + 59) / 60
+                remaining_label((at.signed_duration_since(now).num_seconds().max(0) + 59) / 60)
             ),
         },
     };
@@ -171,15 +172,18 @@ pub fn menu_model(
         },
         Item::Submenu {
             label: "For".into(),
-            items: [
-                (40, "40 minutes"),
-                (60, "1 hour"),
-                (120, "2 hours"),
-                (180, "3 hours"),
-            ]
-            .into_iter()
-            .map(|(minutes, label)| entry(label, Action::ForMinutes(minutes), true))
-            .collect(),
+            items: {
+                let mut items: Vec<_> = settings
+                    .durations
+                    .iter()
+                    .map(|preset| entry(preset.label(), Action::For(*preset), true))
+                    .collect();
+                if !items.is_empty() {
+                    items.push(Item::Separator);
+                }
+                items.push(entry("Custom…", Action::OpenCustom, true));
+                items
+            },
         },
         Item::Submenu {
             label: "Until".into(),
@@ -198,4 +202,25 @@ pub fn menu_model(
         entry("Quit Caffeinate", Action::Quit, true),
     ];
     MenuModel { active, items }
+}
+
+fn remaining_label(minutes: i64) -> String {
+    match (minutes / 60, minutes % 60) {
+        (0, _) => format!("{minutes} min"),
+        (hours, 0) => format!("{hours} h"),
+        (hours, remainder) => format!("{hours} h {remainder} min"),
+    }
+}
+
+impl MenuModel {
+    pub fn same_structure(&self, other: &Self) -> bool {
+        fn same(first: &[Item], second: &[Item]) -> bool {
+            first.len() == second.len()
+                && first.iter().zip(second).all(|(a, b)| match (a, b) {
+                    (Item::Submenu { items: a, .. }, Item::Submenu { items: b, .. }) => same(a, b),
+                    _ => std::mem::discriminant(a) == std::mem::discriminant(b),
+                })
+        }
+        same(&self.items, &other.items)
+    }
 }

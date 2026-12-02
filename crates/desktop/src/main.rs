@@ -2,7 +2,9 @@
 
 #[cfg(target_os = "macos")]
 mod macos;
+
 mod updates;
+mod window;
 
 use caffeinate_core::{
     ClockFormat, Command, Engine, Inhibitor, Session, State, Until, clock_format,
@@ -12,7 +14,7 @@ use caffeinate_desktop::{
     model::{Action, CliTool, Item, MenuModel, MenuState, menu_model},
     settings::Settings,
 };
-use chrono::{Local, TimeDelta};
+use chrono::Local;
 use std::{
     collections::HashMap,
     path::PathBuf,
@@ -90,8 +92,12 @@ struct Controller {
     updates: Option<Updates>,
     error: Option<String>,
     clock: ClockFormat,
+    /// The installed menu, which `entries` mirrors.
     model: MenuModel,
     entries: HashMap<String, NativeEntry>,
+    /// The cup the tray shows. It lags `model.active` while an icon update fails.
+    icon_active: bool,
+    opening_custom: bool,
     /// Dropping it stops the steam.
     steam: Option<Arc<()>>,
 }
@@ -164,6 +170,16 @@ fn append(
     Ok(())
 }
 
+fn build_menu(
+    app: &tauri::AppHandle,
+    model: &MenuModel,
+) -> tauri::Result<(Menu<tauri::Wry>, HashMap<String, NativeEntry>)> {
+    let menu = Menu::new(app)?;
+    let mut entries = HashMap::new();
+    append(app, &|item| menu.append(item), &model.items, &mut entries)?;
+    Ok((menu, entries))
+}
+
 /// The clickable items, in the order `append` numbers them.
 fn leaves(items: &[Item]) -> Vec<&Item> {
     items
@@ -192,47 +208,76 @@ impl Controller {
         )
     }
 
-    fn refresh(&mut self, app: &tauri::AppHandle) -> tauri::Result<()> {
+    /// A failed update is logged, and the next refresh retries it.
+    fn refresh(&mut self, app: &tauri::AppHandle) {
+        if let Err(error) = self.update_tray(app) {
+            eprintln!("menu update failed: {error}");
+        }
+    }
+
+    fn update_tray(&mut self, app: &tauri::AppHandle) -> tauri::Result<()> {
         let model = self.render();
-        if model == self.model {
-            return Ok(());
+        if model != self.model {
+            self.update_menu(app, model)?;
         }
-        let old = leaves(&self.model.items);
-        for (index, new) in leaves(&model.items).into_iter().enumerate() {
-            if new == old[index] {
-                continue;
-            }
-            let entry = self
-                .entries
-                .get_mut(&index.to_string())
-                .expect("fixed menu structure");
-            match (&entry.item, new) {
-                (
-                    NativeItem::Plain(item),
-                    Item::Entry {
-                        label,
-                        action,
-                        enabled,
-                    },
-                ) => {
-                    item.set_text(label)?;
-                    item.set_enabled(*enabled)?;
-                    entry.action = action.clone();
-                }
-                (NativeItem::Status(item), Item::Status { label, active }) => {
-                    item.set_text(label)?;
-                    item.set_icon(Some(dot(*active)))?;
-                }
-                (NativeItem::Check(item), Item::Check { checked, .. }) => {
-                    item.set_checked(*checked)?;
-                }
-                _ => unreachable!("fixed menu structure"),
-            }
-        }
-        if model.active != self.model.active {
+        if self.icon_active != self.model.active {
             let tray = app.tray_by_id("main").expect("tray exists");
-            set_tray_icon(&tray, icon(model.active, 0))?;
-            self.steam = (model.active && steam_moves()).then(|| raise_steam(app));
+            set_tray_icon(&tray, icon(self.model.active, 0))?;
+            self.icon_active = self.model.active;
+            self.steam = (self.icon_active && steam_moves()).then(|| raise_steam(app));
+        }
+        Ok(())
+    }
+
+    fn update_menu(&mut self, app: &tauri::AppHandle, model: MenuModel) -> tauri::Result<()> {
+        if !self.model.same_structure(&model) {
+            let (menu, entries) = build_menu(app, &model)?;
+            app.tray_by_id("main")
+                .expect("tray exists")
+                .set_menu(Some(menu))?;
+            self.entries = entries;
+        } else {
+            let old = leaves(&self.model.items);
+            for (index, new) in leaves(&model.items).into_iter().enumerate() {
+                if new == old[index] {
+                    continue;
+                }
+                let entry = self
+                    .entries
+                    .get_mut(&index.to_string())
+                    .expect("menu entry matches model");
+                match (&entry.item, new) {
+                    (
+                        NativeItem::Plain(item),
+                        Item::Entry {
+                            label,
+                            action,
+                            enabled,
+                        },
+                    ) => {
+                        item.set_text(label)?;
+                        item.set_enabled(*enabled)?;
+                        entry.action = action.clone();
+                    }
+                    (NativeItem::Status(item), Item::Status { label, active }) => {
+                        item.set_text(label)?;
+                        item.set_icon(Some(dot(*active)))?;
+                    }
+                    (
+                        NativeItem::Check(item),
+                        Item::Check {
+                            label,
+                            action,
+                            checked,
+                        },
+                    ) => {
+                        item.set_text(label)?;
+                        item.set_checked(*checked)?;
+                        entry.action = Some(action.clone());
+                    }
+                    _ => unreachable!("menu item kind matches model"),
+                }
+            }
         }
         self.model = model;
         Ok(())
@@ -319,9 +364,7 @@ impl Controller {
         if matches!(next, Next::Restart) {
             let _ = self.stop();
         }
-        if let Err(error) = self.refresh(app) {
-            eprintln!("menu update failed: {error}");
-        }
+        self.refresh(app);
         next
     }
 
@@ -329,7 +372,8 @@ impl Controller {
         let now = Local::now();
         let result = match action {
             Action::Indefinite => self.start(Until::Indefinite),
-            Action::ForMinutes(minutes) => self.start(Until::At(now + TimeDelta::minutes(minutes))),
+            Action::For(preset) => self.start(Until::At(now + preset.delta())),
+            Action::OpenCustom => self.open_custom(app),
             Action::Until(at) => self.start(Until::At(at)),
             Action::Stop => self.stop(),
             Action::ToggleLaunchAtLogin => self.toggle_launch_at_login(app),
@@ -345,7 +389,8 @@ impl Controller {
             }
         };
         self.error = result.err();
-        if let Err(error) = self.refresh(app).and_then(|()| self.restore_check_marks()) {
+        self.refresh(app);
+        if let Err(error) = self.restore_check_marks() {
             eprintln!("menu update failed: {error}");
         }
     }
@@ -470,6 +515,13 @@ fn main() {
         .plugin(tauri_plugin_autostart::Builder::new().build())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
+        .invoke_handler(tauri::generate_handler![
+            window::custom_view,
+            window::start_custom,
+            window::add_duration,
+            window::remove_duration,
+            window::close_custom,
+        ])
         .setup(|app| {
             #[cfg(target_os = "macos")]
             {
@@ -490,16 +542,13 @@ fn main() {
                 clock: clock_format(),
                 model: MenuModel::default(),
                 entries: HashMap::new(),
+                icon_active: false,
+                opening_custom: false,
                 steam: None,
             };
             controller.model = controller.render();
-            let menu = Menu::new(app)?;
-            append(
-                app.handle(),
-                &|item| menu.append(item),
-                &controller.model.items,
-                &mut controller.entries,
-            )?;
+            let (menu, entries) = build_menu(app.handle(), &controller.model)?;
+            controller.entries = entries;
             app.manage(Mutex::new(controller));
             let tray = TrayIconBuilder::with_id("main");
             let tray = if cfg!(target_os = "macos") {
@@ -531,9 +580,7 @@ fn main() {
                             let state = app.state::<Mutex<Controller>>();
                             let mut controller = state.lock().expect("controller lock");
                             let _ = controller.engine.apply(Command::Tick, Local::now());
-                            if let Err(error) = controller.refresh(&app) {
-                                eprintln!("menu update failed: {error}");
-                            }
+                            controller.refresh(&app);
                         })
                         .is_err()
                     {

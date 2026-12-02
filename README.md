@@ -73,6 +73,8 @@ cargo install --git https://github.com/cmglezpdev/caffeinate --locked caff
 1. Click the cup icon.
 2. Select **Turn On** to stay awake until you turn it off, or select a duration under **For** or a time under **Until**.
 
+**For > Custom…** opens a window for a duration such as `1h30m` or a time such as `6:30 PM`. You can also add or remove the durations shown under **For**. Durations in the menu use whole minutes, up to 24 hours. A single custom session can be longer.
+
 The cup is full while the computer is kept awake. To stop, select **Turn Off**.
 
 **Also Keep Display On** keeps the screen on during a session. **Settings > Launch at Login** opens the app when you log in.
@@ -102,7 +104,7 @@ On macOS and in the AppImage, **Settings > Install Command Line Tool** installs 
 
 ## Build from source
 
-Install [Rust](https://rustup.rs), the [Tauri prerequisites](https://tauri.app/start/prerequisites/) and Node.js. Node.js runs the Tauri packager. The app contains no JavaScript. Then clone this repository and run the command for your computer:
+Install [Rust](https://rustup.rs), the [Tauri prerequisites](https://tauri.app/start/prerequisites/) and Node.js. Node.js runs the Tauri packager. The custom time window uses plain HTML, CSS, and JavaScript. Then clone this repository and run the command for your computer:
 
 | Computer | Command |
 | --- | --- |
