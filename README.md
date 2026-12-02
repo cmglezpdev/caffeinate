@@ -17,6 +17,20 @@ Download installers from the [latest release](https://github.com/cmglezpdev/caff
 | Linux | The `.deb` or `.AppImage` file |
 | Only the command-line tool | The `caff-<target>` archive |
 
+### Open the app on a Mac for the first time
+
+The app is not notarized by Apple, so macOS blocks it the first time you open it.
+
+1. Drag Caffeinate to **Applications** and open it. macOS shows a warning. Select **Done**.
+2. Open **System Settings > Privacy & Security**.
+3. Under **Security**, select **Open Anyway** next to the Caffeinate message, then confirm.
+
+You do this once. Or run this command instead:
+
+```
+xattr -dr com.apple.quarantine /Applications/Caffeinate.app
+```
+
 ## Use the app
 
 1. Click the cup icon.
