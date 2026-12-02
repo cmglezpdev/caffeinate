@@ -4,6 +4,9 @@ import '@fontsource/jetbrains-mono/latin-700.css';
 import '../styles/global.css';
 const title = 'Caffeinate: keep your computer awake';
 const description = 'Caffeinate keeps your computer awake while a build, a download, or any long task runs. Free and open source for macOS, Windows and Linux.';
+const url = 'https://caffeinate.cmglezp.dev/';
+const image = `${url}og.png`;
+const imageAlt = 'Caffeinate: keep your computer awake, next to a full cup of coffee';
 ---
 <!doctype html>
 <html lang="en" data-os="mac">
@@ -13,8 +16,22 @@ const description = 'Caffeinate keeps your computer awake while a build, a downl
     <title>{title}</title>
     <meta name="description" content={description} />
     <meta name="theme-color" content="#FFC21A" />
+    <link rel="canonical" href={url} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Caffeinate" />
+    <meta property="og:url" content={url} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
+    <meta property="og:image" content={image} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={imageAlt} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={image} />
+    <meta name="twitter:image:alt" content={imageAlt} />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <script is:inline>
       (() => {
