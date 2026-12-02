@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/cmglezpdev/caffeinate/compare/v0.2.0...v0.3.0) (2026-12-02)
+
+
+### Features
+
+* **desktop:** check for updates and install them from the app ([#14](https://github.com/cmglezpdev/caffeinate/issues/14)) ([27431a9](https://github.com/cmglezpdev/caffeinate/commit/27431a94f82602e721fa2ef073f85f98d0fba0f6))
+
 ## [0.2.0](https://github.com/cmglezpdev/caffeinate/compare/v0.1.0...v0.2.0) (2026-12-02)
 
 
