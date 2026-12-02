@@ -79,6 +79,16 @@ The cup is full while the computer is kept awake. To stop, select **Turn Off**.
 
 **Also Keep Display On** keeps the screen on during a session. **Settings > Launch at Login** opens the app when you log in.
 
+### Update the app
+
+1. Select **Settings > Check for Updates**.
+2. If there is a new version, select **Download**.
+3. Select **Install and Restart**. Your session ends, and the new version opens.
+
+If you select **Later**, the item in **Settings** downloads or installs the version when you want it. The app does not check for updates on its own.
+
+On a Mac, move Caffeinate to Applications before you update. For the `.deb`, Linux asks for an administrator password.
+
 ## Use the command line
 
 ```
@@ -139,6 +149,8 @@ Use `feat:` commits to raise the minor version and `fix:` commits to raise the p
 
 Merge the release PR opened by release-please. If CI waits, select **Approve workflows to run** on the release PR. GitHub Actions then builds the installers and publishes the release when all of them succeed.
 
+The build signs the update files with the `TAURI_SIGNING_PRIVATE_KEY` repository secret. Keep a copy of that key. Installed apps accept only updates that it signed.
+
 If a build fails, rerun it for the same tag:
 
 ```
@@ -151,3 +163,4 @@ gh workflow run release.yml --ref vX.Y.Z
 - GNOME shows the cup icon only with the AppIndicator extension. `caff` works without it.
 - On Linux, Caffeinate needs `systemd-logind`. Some desktops may not follow its idle lock.
 - The app is not notarized or signed with a paid certificate, so macOS and Windows warn you when you open a copy from the browser.
+- Versions 0.2.0 and earlier, the separate `caff` download, and an app that you run with `cargo run` cannot update themselves.

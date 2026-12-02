@@ -25,5 +25,14 @@
     },
     "shortDescription": "Keep your computer awake from the menu bar",
     "category": "Utility"
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDM2OTNCODk0RERBNkJBNDAKUldSQXVxYmRsTGlUTmxIdW5wUlZ5eXd4eldKL21hN1hEWmRmNFZVZkthaHUwRFY4MjdYSHBnRlkK",
+      "endpoints": [
+        "https://github.com/cmglezpdev/caffeinate/releases/latest/download/latest.json"
+      ],
+      "requireSignedVersion": true
+    }
   }
 }
