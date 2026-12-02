@@ -1,8 +1,12 @@
 use block2::RcBlock;
 use objc2::{msg_send, sel};
-use objc2_app_kit::{NSMenu, NSMenuDidAddItemNotification};
+use objc2_app_kit::{NSMenu, NSMenuDidAddItemNotification, NSWorkspace};
 use objc2_foundation::{NSNotification, NSNotificationCenter, NSObjectProtocol};
 use std::ptr::NonNull;
+
+pub fn reduce_motion() -> bool {
+    NSWorkspace::sharedWorkspace().accessibilityDisplayShouldReduceMotion()
+}
 
 /// macOS 27 hides menu images unless each item asks for its own, and Tauri has no option
 /// for that. Call this before building the menu.
