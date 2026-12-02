@@ -1,0 +1,16 @@
+---
+import { platforms, operatingSystems } from '../data/platforms';
+import PlatformCta from './PlatformCta.astro';
+---
+<section class="final">
+  <div class="wrap">
+    <div>
+      <svg class="bigcup" viewBox="0 0 24 24" aria-hidden="true" data-cup-svg="full"></svg>
+      <h2>Start the download. Go to bed.</h2>
+    </div>
+    <div class="ctabox">
+      <div id="finalCta">{operatingSystems.map((os) => <PlatformCta platform={platforms[os]} os={os} />)}</div>
+      <a class="btn ink" href="https://github.com/cmglezpdev/caffeinate">Star on GitHub</a>
+    </div>
+  </div>
+</section>

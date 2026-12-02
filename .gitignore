@@ -4,3 +4,7 @@
 /crates/desktop/gen
 /verification
 /crates/desktop/binaries
+
+/site/node_modules
+/site/dist
+/site/.astro

@@ -1,0 +1,95 @@
+<section class="features" id="features">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><span class="label">Features</span><h2>One small app.<br>One job.</h2></div>
+      <p>Choose how long the computer stays awake: until you turn it off, for a while, until a time, or while a command runs. Click any card to replay it.</p>
+    </div>
+    <div class="bento">
+      <article class="card c-menu" data-demo="menu" tabindex="0">
+        <span class="replay">replay ↻</span>
+        <h3>A cup in the menu bar</h3>
+        <p>Empty cup: your computer can sleep. Full, steaming cup: it stays awake. Click it and pick how long.</p>
+        <div class="demo stage">
+          <div class="mbar"><i class="ap"></i><i class="mcup" data-cup="empty" id="menuCup"></i><span>⌁</span><span>5:40 PM</span></div>
+          <div class="menu">
+            <div class="mi dis"><i class="dot"></i><span class="st">Inactive</span></div>
+            <hr>
+            <div class="mi turn">Turn On</div>
+            <div class="mi forItem">For <b>▸</b>
+              <div class="sub"><div class="mi">15 min</div><div class="mi">30 min</div><div class="mi oneH">1 h</div><div class="mi">2 h</div><hr><div class="mi">Custom…</div></div>
+            </div>
+            <div class="mi">Until <b>▸</b></div>
+            <div class="mi"><span class="ck">✓</span>Also Keep Display On</div>
+            <hr>
+            <div class="mi">Settings <b>▸</b></div>
+            <div class="mi">Quit Caffeinate</div>
+          </div>
+          <div class="toast">Keeping awake for 1 h</div>
+          <div class="cursor"><svg viewBox="0 0 22 28"><path d="M2 2l17 15h-8l4.5 8.5-3.5 1.5-4.5-8.5L2 24z" fill="#FFF8E8" stroke="#1B1206" stroke-width="2.4" stroke-linejoin="round"/></svg></div>
+        </div>
+      </article>
+
+      <article class="card c-term" data-demo="term" tabindex="0">
+        <span class="replay">replay ↻</span>
+        <h3><code style="font-size:.8em">caff</code>, the CLI</h3>
+        <p>No app needed. <code>caff for 40m</code>, <code>1h</code> or <code>2h30m</code>. <code>caff on</code> runs until Ctrl-C.</p>
+        <div class="demo term"><div class="tbar"><i></i><i></i><i></i></div><div class="tb"></div></div>
+      </article>
+
+      <article class="card c-until" data-demo="until" tabindex="0">
+        <span class="replay">replay ↻</span>
+        <h3>Until a time</h3>
+        <p>Pick an hour from <b>Until ▸</b> or run <code>caff until 18:00</code>. A time that has passed means tomorrow.</p>
+        <div class="demo">
+          <svg class="clock" viewBox="0 0 100 100" aria-hidden="true">
+            <circle cx="50" cy="50" r="44" fill="#FFF8E8" stroke="#1B1206" stroke-width="5"/>
+            <g stroke="#1B1206" stroke-width="4" stroke-linecap="round"><path d="M50 12v7M50 81v7M12 50h7M81 50h7"/></g>
+            <path class="h" d="M50 50V28" stroke="#1B1206" stroke-width="6" stroke-linecap="round"/>
+            <path class="m" d="M50 50V17" stroke="#F0702F" stroke-width="4" stroke-linecap="round"/>
+            <circle cx="50" cy="50" r="5" fill="#1B1206"/>
+          </svg>
+          <span class="until-tag">Until 6:00 PM</span>
+        </div>
+      </article>
+
+      <article class="card c-disp" data-demo="disp" tabindex="0">
+        <span class="replay">replay ↻</span>
+        <h3>Screen on, too</h3>
+        <p>The screen can still turn off. Check <b>Also Keep Display On</b>, or add <code>--display</code>.</p>
+        <div class="demo">
+          <div class="mon"><div class="scr"><i class="mcup" data-cup="full"></i></div></div>
+          <label class="tog"><span class="sw"></span>Also Keep Display On</label>
+          <div class="disp-note"></div>
+        </div>
+      </article>
+
+      <article class="card c-run" data-demo="run" tabindex="0">
+        <span class="replay">replay ↻</span>
+        <h3>Wrap any command</h3>
+        <p><code>caff run -- make</code> keeps awake while <code>make</code> runs, then exits with its exit code. Scripts and CI see the real result.</p>
+        <div class="demo term"><div class="tbar"><i></i><i></i><i></i></div><div class="tb"></div></div>
+      </article>
+
+      <article class="card c-os" data-demo="os" tabindex="0">
+        <span class="replay">replay ↻</span>
+        <h3>macOS · Windows · Linux</h3>
+        <p>Menu bar on macOS, system tray on Windows and Linux.</p>
+        <div class="demo">
+          <div class="osg"><svg class="g" data-glyph="mac"></svg><i class="mcup" data-cup="full"></i><small>menu bar</small></div>
+          <div class="osg"><svg class="g" data-glyph="windows"></svg><i class="mcup" data-cup="full"></i><small>tray</small></div>
+          <div class="osg"><svg class="g" data-glyph="linux"></svg><i class="mcup" data-cup="full"></i><small>tray</small></div>
+        </div>
+      </article>
+
+      <a class="card c-oss" data-demo="oss" href="https://github.com/cmglezpdev/caffeinate">
+        <h3>Free &amp; open source</h3>
+        <p>Built in Rust with Tauri. A few MB. <span class="go">Read the code →</span></p>
+        <div class="demo">
+          <svg class="gh" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+          <span class="free">FREE</span>
+        </div>
+      </a>
+    </div>
+  </div>
+</section>
+<script>import "../scripts/features";</script>
