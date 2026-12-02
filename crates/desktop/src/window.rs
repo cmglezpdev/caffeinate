@@ -56,7 +56,7 @@ impl Controller {
                 self.settings.durations = old;
                 return Err(format!("Could not save settings: {error}"));
             }
-            self.refresh(app).map_err(|error| error.to_string())?;
+            self.refresh(app);
         }
         Ok(self.custom_view())
     }
@@ -88,9 +88,7 @@ impl Controller {
                 controller.opening_custom = false;
                 if let Err(error) = built {
                     controller.error = Some(format!("could not open the window: {error}"));
-                    if let Err(error) = controller.refresh(&handle) {
-                        eprintln!("menu update failed: {error}");
-                    }
+                    controller.refresh(&handle);
                 }
             });
         });
@@ -115,9 +113,7 @@ pub(crate) fn start_custom(
             .map_err(|error| error.to_string())?;
         controller.start(Until::At(at))?;
         controller.error = None;
-        controller
-            .refresh(&app)
-            .map_err(|error| error.to_string())?;
+        controller.refresh(&app);
     }
     close_custom(app)
 }

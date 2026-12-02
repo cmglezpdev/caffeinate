@@ -89,8 +89,11 @@ struct Controller {
     cli: Option<CliTool>,
     error: Option<String>,
     clock: ClockFormat,
+    /// The installed menu, which `entries` mirrors.
     model: MenuModel,
     entries: HashMap<String, NativeEntry>,
+    /// The cup the tray shows. It lags `model.active` while an icon update fails.
+    icon_active: bool,
     opening_custom: bool,
     /// Dropping it stops the steam.
     steam: Option<Arc<()>>,
@@ -201,11 +204,28 @@ impl Controller {
         )
     }
 
-    fn refresh(&mut self, app: &tauri::AppHandle) -> tauri::Result<()> {
-        let model = self.render();
-        if model == self.model {
-            return Ok(());
+    /// A failed update is logged, and the next refresh retries it.
+    fn refresh(&mut self, app: &tauri::AppHandle) {
+        if let Err(error) = self.update_tray(app) {
+            eprintln!("menu update failed: {error}");
         }
+    }
+
+    fn update_tray(&mut self, app: &tauri::AppHandle) -> tauri::Result<()> {
+        let model = self.render();
+        if model != self.model {
+            self.update_menu(app, model)?;
+        }
+        if self.icon_active != self.model.active {
+            let tray = app.tray_by_id("main").expect("tray exists");
+            set_tray_icon(&tray, icon(self.model.active, 0))?;
+            self.icon_active = self.model.active;
+            self.steam = (self.icon_active && steam_moves()).then(|| raise_steam(app));
+        }
+        Ok(())
+    }
+
+    fn update_menu(&mut self, app: &tauri::AppHandle, model: MenuModel) -> tauri::Result<()> {
         if !self.model.same_structure(&model) {
             let (menu, entries) = build_menu(app, &model)?;
             app.tray_by_id("main")
@@ -254,11 +274,6 @@ impl Controller {
                     _ => unreachable!("menu item kind matches model"),
                 }
             }
-        }
-        if model.active != self.model.active {
-            let tray = app.tray_by_id("main").expect("tray exists");
-            set_tray_icon(&tray, icon(model.active, 0))?;
-            self.steam = (model.active && steam_moves()).then(|| raise_steam(app));
         }
         self.model = model;
         Ok(())
@@ -349,7 +364,8 @@ impl Controller {
             }
         };
         self.error = result.err();
-        if let Err(error) = self.refresh(app).and_then(|()| self.restore_check_marks()) {
+        self.refresh(app);
+        if let Err(error) = self.restore_check_marks() {
             eprintln!("menu update failed: {error}");
         }
     }
@@ -464,6 +480,7 @@ fn main() {
                 clock: clock_format(),
                 model: MenuModel::default(),
                 entries: HashMap::new(),
+                icon_active: false,
                 opening_custom: false,
                 steam: None,
             };
@@ -501,9 +518,7 @@ fn main() {
                             let state = app.state::<Mutex<Controller>>();
                             let mut controller = state.lock().expect("controller lock");
                             let _ = controller.engine.apply(Command::Tick, Local::now());
-                            if let Err(error) = controller.refresh(&app) {
-                                eprintln!("menu update failed: {error}");
-                            }
+                            controller.refresh(&app);
                         })
                         .is_err()
                     {
