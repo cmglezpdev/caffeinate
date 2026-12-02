@@ -1,5 +1,5 @@
 use crate::{preset::Preset, settings::Settings};
-use caffeinate_core::{ClockFormat, State, Until, format_deadline};
+use caffeinate_core::{ClockFormat, PowerAction, State, Until, format_deadline};
 use chrono::{DateTime, Local, TimeDelta, Timelike};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -8,6 +8,7 @@ pub enum Action {
     For(Preset),
     OpenCustom,
     Until(DateTime<Local>),
+    Then(Option<PowerAction>),
     Stop,
     ToggleLaunchAtLogin,
     ToggleKeepDisplayOn,
@@ -37,6 +38,7 @@ pub enum UpdateStatus {
 
 pub struct MenuState {
     pub session: State,
+    pub then: Option<PowerAction>,
     pub launch_at_login: bool,
     /// Absent where the app does not install `caff`.
     pub cli: Option<CliTool>,
@@ -90,6 +92,10 @@ fn disabled(label: String) -> Item {
     }
 }
 
+pub fn power_action_due(deadline: DateTime<Local>, now: DateTime<Local>) -> bool {
+    now >= deadline && now - deadline < TimeDelta::minutes(1)
+}
+
 pub fn menu_model(
     state: &MenuState,
     settings: &Settings,
@@ -101,11 +107,17 @@ pub fn menu_model(
         State::Idle => "Inactive".into(),
         State::Active(session) => match &session.until {
             Until::Indefinite => "Active indefinitely".into(),
-            Until::At(at) => format!(
-                "Active until {} ({} left)",
-                format_deadline(at, &now, clock_format),
-                remaining_label((at.signed_duration_since(now).num_seconds().max(0) + 59) / 60)
-            ),
+            Until::At(at) => {
+                let mut status = format!(
+                    "Active until {} ({} left)",
+                    format_deadline(at, &now, clock_format),
+                    remaining_label((at.signed_duration_since(now).num_seconds().max(0) + 59) / 60)
+                );
+                if let Some(action) = state.then {
+                    status.push_str(&format!(", then {}", action.label()));
+                }
+                status
+            }
         },
     };
     let status = match &state.error {
@@ -188,6 +200,25 @@ pub fn menu_model(
         Item::Submenu {
             label: "Until".into(),
             items: until,
+        },
+        Item::Submenu {
+            label: "When Time Ends".into(),
+            items: {
+                let mut items = vec![
+                    Item::Check {
+                        label: "Do Nothing".into(),
+                        action: Action::Then(None),
+                        checked: state.then.is_none(),
+                    },
+                    Item::Separator,
+                ];
+                items.extend(PowerAction::ALL.map(|action| Item::Check {
+                    label: action.label().into(),
+                    action: Action::Then(Some(action)),
+                    checked: state.then == Some(action),
+                }));
+                items
+            },
         },
         Item::Check {
             label: "Also Keep Display On".into(),

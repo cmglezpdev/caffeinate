@@ -77,6 +77,8 @@ cargo install --git https://github.com/cmglezpdev/caffeinate --locked caff
 
 The cup is full while the computer is kept awake. To stop, select **Turn Off**.
 
+**When Time Ends** lets you choose **Sleep**, **Restart**, or **Shut Down** when the time runs out, not when you select **Turn Off**. The choice resets to **Do Nothing** after the timed session ends.
+
 **Also Keep Display On** keeps the screen on during a session. **Settings > Launch at Login** opens the app when you log in.
 
 ### Update the app

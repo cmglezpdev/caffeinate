@@ -4,5 +4,7 @@
 <dict>
 	<key>LSUIElement</key>
 	<true/>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>Caffeinate restarts or shuts down your Mac when a session ends, if you ask it to.</string>
 </dict>
 </plist>

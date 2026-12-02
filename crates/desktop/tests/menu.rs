@@ -1,6 +1,6 @@
-use caffeinate_core::{ClockFormat, Session, State, Until};
+use caffeinate_core::{ClockFormat, PowerAction, Session, State, Until};
 use caffeinate_desktop::{
-    model::{Action, CliTool, Item, MenuState, UpdateStatus, menu_model},
+    model::{Action, CliTool, Item, MenuState, UpdateStatus, menu_model, power_action_due},
     settings::Settings,
 };
 use chrono::{Local, TimeZone};
@@ -11,6 +11,7 @@ fn model(state: State, format: ClockFormat) -> caffeinate_desktop::model::MenuMo
     menu_model(
         &MenuState {
             session: state,
+            then: None,
             launch_at_login: false,
             cli: None,
             update: None,
@@ -120,6 +121,139 @@ fn deadline_and_clock_formats() {
         "Active until 00:12 tomorrow (42 min left)"
     );
 }
+
+#[test]
+fn only_timed_sessions_show_the_power_action() {
+    for (then, suffix) in [
+        (None, ""),
+        (Some(PowerAction::Sleep), ", then Sleep"),
+        (Some(PowerAction::Restart), ", then Restart"),
+        (Some(PowerAction::ShutDown), ", then Shut Down"),
+    ] {
+        for (session, expected) in [
+            (State::Idle, "Inactive".to_string()),
+            (
+                State::Active(Session {
+                    until: Until::Indefinite,
+                    keep_display_on: false,
+                }),
+                "Active indefinitely".into(),
+            ),
+            (
+                State::Active(Session {
+                    until: Until::At(now() + chrono::TimeDelta::hours(2)),
+                    keep_display_on: false,
+                }),
+                format!("Active until 1:30 AM tomorrow (2 h left){suffix}"),
+            ),
+        ] {
+            let m = menu_model(
+                &MenuState {
+                    session,
+                    then,
+                    launch_at_login: false,
+                    cli: None,
+                    update: None,
+                    error: None,
+                },
+                &Settings::default(),
+                now(),
+                ClockFormat::TwelveHour,
+            );
+            assert_eq!(status(&m), expected);
+        }
+    }
+}
+
+#[test]
+fn when_time_ends_checks_only_the_chosen_action() {
+    for then in [
+        None,
+        Some(PowerAction::Sleep),
+        Some(PowerAction::Restart),
+        Some(PowerAction::ShutDown),
+    ] {
+        let m = menu_model(
+            &MenuState {
+                session: State::Idle,
+                then,
+                launch_at_login: false,
+                cli: None,
+                update: None,
+                error: None,
+            },
+            &Settings::default(),
+            now(),
+            ClockFormat::TwelveHour,
+        );
+        let until = m
+            .items
+            .iter()
+            .position(|item| matches!(item, Item::Submenu { label, .. } if label == "Until"))
+            .expect("Until submenu");
+        let Item::Submenu { label, items } = &m.items[until + 1] else {
+            panic!("When Time Ends submenu follows Until")
+        };
+        assert_eq!(label, "When Time Ends");
+        assert_eq!(items.len(), 5);
+        assert_eq!(items[1], Item::Separator);
+        let checks: Vec<_> = items
+            .iter()
+            .filter_map(|item| match item {
+                Item::Check {
+                    label,
+                    action,
+                    checked,
+                } => Some((label.as_str(), action.clone(), *checked)),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            checks,
+            [
+                ("Do Nothing", Action::Then(None), then.is_none()),
+                (
+                    "Sleep",
+                    Action::Then(Some(PowerAction::Sleep)),
+                    then == Some(PowerAction::Sleep),
+                ),
+                (
+                    "Restart",
+                    Action::Then(Some(PowerAction::Restart)),
+                    then == Some(PowerAction::Restart),
+                ),
+                (
+                    "Shut Down",
+                    Action::Then(Some(PowerAction::ShutDown)),
+                    then == Some(PowerAction::ShutDown),
+                ),
+            ]
+        );
+    }
+}
+
+#[test]
+fn power_action_is_due_only_in_the_first_minute_after_the_deadline() {
+    let deadline = now();
+    for (late_milliseconds, expected) in [
+        (-1, false),
+        (0, true),
+        (59_999, true),
+        (60_000, false),
+        (60_001, false),
+        (3_600_000, false),
+    ] {
+        assert_eq!(
+            power_action_due(
+                deadline,
+                deadline + chrono::TimeDelta::milliseconds(late_milliseconds),
+            ),
+            expected,
+            "{late_milliseconds} ms after the deadline",
+        );
+    }
+}
+
 #[test]
 fn until_crosses_midnight() {
     for (format, labels) in [
@@ -170,6 +304,7 @@ fn acquisition_error_is_visible() {
     let m = menu_model(
         &MenuState {
             session: State::Idle,
+            then: None,
             launch_at_login: false,
             cli: None,
             update: None,
@@ -188,6 +323,7 @@ fn checkboxes_show_the_current_choices() {
         let m = menu_model(
             &MenuState {
                 session: State::Idle,
+                then: None,
                 launch_at_login,
                 cli: None,
                 update: None,
@@ -210,6 +346,10 @@ fn checkboxes_show_the_current_choices() {
         assert_eq!(
             checks,
             [
+                ("Do Nothing", true),
+                ("Sleep", false),
+                ("Restart", false),
+                ("Shut Down", false),
                 ("Also Keep Display On", keep_display_on),
                 ("Launch at Login", launch_at_login)
             ]
@@ -223,6 +363,7 @@ fn command_line_tool_entry_follows_its_installation() {
         let m = menu_model(
             &MenuState {
                 session: State::Idle,
+                then: None,
                 launch_at_login: false,
                 cli,
                 update: None,
@@ -254,6 +395,7 @@ fn with_durations(minutes: &[u32]) -> caffeinate_desktop::model::MenuModel {
     menu_model(
         &MenuState {
             session: State::Idle,
+            then: None,
             launch_at_login: false,
             cli: None,
             update: None,
@@ -400,6 +542,7 @@ fn update_item_offers_the_next_step() {
         let m = menu_model(
             &MenuState {
                 session: State::Idle,
+                then: None,
                 launch_at_login: false,
                 cli: None,
                 update,
