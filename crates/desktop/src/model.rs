@@ -138,6 +138,8 @@ pub fn menu_model(
         CliTool::NotInstalled => entry("Install Command Line Tool", Action::InstallCli, true),
         CliTool::Installed(dir) => disabled(format!("Command Line Tool: caff in {dir}")),
     }));
+    preferences.push(Item::Separator);
+    preferences.push(disabled(format!("Version {}", env!("CARGO_PKG_VERSION"))));
     preferences.extend(state.update.as_ref().map(|update| match update {
         UpdateStatus::Idle => entry("Check for Updates", Action::CheckForUpdates, true),
         UpdateStatus::Checking => disabled("Checking for Updates…".into()),

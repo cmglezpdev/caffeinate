@@ -247,6 +247,20 @@ fn command_line_tool_entry_follows_its_installation() {
     );
 }
 
+fn version_line() -> Item {
+    Item::Entry {
+        label: format!("Version {}", env!("CARGO_PKG_VERSION")),
+        action: None,
+        enabled: false,
+    }
+}
+
+#[test]
+fn settings_show_the_running_version() {
+    let m = model(State::Idle, ClockFormat::TwelveHour);
+    assert!(settings_items(&m).contains(&version_line()));
+}
+
 #[test]
 fn update_item_offers_the_next_step() {
     let item = |update| {
@@ -262,7 +276,12 @@ fn update_item_offers_the_next_step() {
             now(),
             ClockFormat::TwelveHour,
         );
-        settings_items(&m).get(1).cloned()
+        let items = settings_items(&m);
+        let version = items
+            .iter()
+            .position(|item| *item == version_line())
+            .expect("version line");
+        items.get(version + 1).cloned()
     };
     let version = || "0.2.0".to_string();
     for (status, label, action) in [
