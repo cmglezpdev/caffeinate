@@ -77,6 +77,9 @@ header.nav{position:sticky;top:0;z-index:50;background:var(--y);border-bottom:va
 @keyframes spin{to{transform:rotate(1turn)}}
 .cup-wrap{position:relative;justify-self:center;width:min(100%,500px)}
 .hero-cup{width:100%;height:auto;display:block;cursor:pointer;overflow:visible}
+.hero-cup{-webkit-tap-highlight-color:transparent}
+.hero-cup:focus:not(:focus-visible){outline:none}
+.hero-cup:focus-visible{outline:3px solid var(--ink);outline-offset:4px;border-radius:24px}
 .cup-hint{display:block;text-align:center;margin-top:6px;font:700 12px var(--mono);opacity:.6}
 
 /* hero cup animation; base styles are final states, animations add motion */
@@ -162,7 +165,7 @@ section{position:relative}
 .sleep .zz i{display:inline-block;font-style:normal;animation:zz 1.8s ease-in-out infinite}
 .sleep .zz i:nth-child(2){animation-delay:.3s}.sleep .zz i:nth-child(3){animation-delay:.6s}
 @keyframes zz{50%{transform:translateY(-6px) rotate(-8deg);opacity:.5}}
-.check{position:absolute;right:-12px;top:-12px;width:clamp(28px,10cqi,46px);height:clamp(28px,10cqi,46px);border-radius:50%;background:var(--y);border:var(--bw) solid var(--ink);display:grid;place-items:center;font:800 clamp(15px,5.2cqi,24px) var(--display);box-shadow:3px 3px 0 var(--ink);transform:scale(0) rotate(-40deg);transition:transform .35s cubic-bezier(.2,1.6,.4,1)}
+.check{position:absolute;right:-12px;bottom:4px;z-index:3;width:clamp(28px,10cqi,46px);height:clamp(28px,10cqi,46px);border-radius:50%;background:var(--y);border:var(--bw) solid var(--ink);display:grid;place-items:center;font:800 clamp(15px,5.2cqi,24px) var(--display);box-shadow:3px 3px 0 var(--ink);transform:scale(0) rotate(-40deg);transition:transform .35s cubic-bezier(.2,1.6,.4,1)}
 .lap-on.done .check{transform:scale(1) rotate(8deg)}
 .story-meter{display:flex;align-items:center;gap:12px;justify-content:center;font:700 14px var(--mono)}
 .story-meter .track{width:min(320px,50vw);height:10px;border:2.5px solid var(--ink);border-radius:99px;background:var(--paper);overflow:hidden}
@@ -326,7 +329,7 @@ section{position:relative}
 .final .ctabox .btn{justify-self:start}
 .final .bigcup{width:120px;height:120px;color:var(--y);margin-bottom:16px}
 
-footer{padding:40px 0 110px;border-top:var(--bw) solid var(--ink)}
+footer{padding:40px 0;border-top:var(--bw) solid var(--ink)}
 footer .wrap{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:center;justify-content:space-between}
 footer p{margin:0;font-weight:700}
 footer nav{display:flex;flex-wrap:wrap;gap:8px 18px}
@@ -366,8 +369,9 @@ html.rm .cursor{display:none}
 }
 @media (max-width:719px){
   .hero .wrap{grid-template-columns:1fr}
-  .cup-wrap{order:-1;width:min(100%,300px,38svh)}
-  .hero{padding-top:28px}
+  .cup-wrap{order:-1;width:min(56vw,30svh,240px)}
+  .hero{padding-top:20px}
+  .burst{right:50%;top:calc(20px + min(28vw,15svh,120px));width:110vmin;height:110vmin;margin:-55vmin -55vmin 0 0}
 }
 @media (max-width:640px){
   body{font-size:16px}

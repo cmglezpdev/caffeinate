@@ -119,8 +119,8 @@ const play = (el: HTMLElement) => {
   demos[el.dataset.demo ?? ''](el, w).catch((e) => { if (e !== STOP) throw e; }).finally(() => { if (id === r.id) r.busy = false; });
 };
 const io = new IntersectionObserver((entries) => {
-  entries.forEach((en) => { if (en.isIntersecting) { io.unobserve(en.target); if (en.target instanceof HTMLElement) play(en.target); } });
-}, { threshold: 0.35 });
+  entries.forEach((en) => { if (en.isIntersecting && en.target instanceof HTMLElement && !runners.get(en.target)?.busy) play(en.target); });
+}, { rootMargin: '-35% 0px -35% 0px' });
 $$('[data-demo]').forEach((el) => {
   if (rm) play(el); else io.observe(el);
   if (el.dataset.demo === 'oss') { el.addEventListener('mouseenter', () => { if (!rm) play(el); }); return; }
