@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.0](https://github.com/cmglezpdev/caffeinate/compare/v0.1.0...v0.2.0) (2026-12-02)
+
+
+### Features
+
+* **install:** add install scripts for macOS, Linux, and Windows ([#16](https://github.com/cmglezpdev/caffeinate/issues/16)) ([fa33c11](https://github.com/cmglezpdev/caffeinate/commit/fa33c1178cf44e7424bbad2b8366cf687fc09f77))
+
+
+### Bug Fixes
+
+* **release:** lay out the disk image window in CI builds ([#15](https://github.com/cmglezpdev/caffeinate/issues/15)) ([94252ba](https://github.com/cmglezpdev/caffeinate/commit/94252ba6410c541e4541b7e4025c18709608bb3f))
+
 ## 0.1.0 (2026-12-01)
 
 
