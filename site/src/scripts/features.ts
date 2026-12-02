@@ -23,7 +23,7 @@ const demos: Record<string, (card: HTMLElement, w: Wait) => Promise<void>> = {
     const st = $('.st', card), dot = $('.dot', card), turn = $('.turn', card), forItem = $('.forItem', card), oneH = $('.oneH', card);
     const cupEl = $('#menuCup'), toast = $('.toast', card);
     const click = async () => { cur.classList.add('press'); await w(140); cur.classList.remove('press'); };
-    menu.classList.remove('open'); sub.classList.remove('open'); toast.classList.remove('show');
+    cur.classList.remove('press'); menu.classList.remove('open'); sub.classList.remove('open'); toast.classList.remove('show');
     $$('.hl', card).forEach((x) => x.classList.remove('hl'));
     setCup(cupEl, false); cupEl.classList.remove('hot');
     st.textContent = 'Inactive'; dot.classList.remove('on'); turn.textContent = 'Turn On';
@@ -125,6 +125,6 @@ $$('[data-demo]').forEach((el) => {
   if (rm) play(el); else io.observe(el);
   if (el.dataset.demo === 'oss') { el.addEventListener('mouseenter', () => { if (!rm) play(el); }); return; }
   el.addEventListener('click', (e) => { if (e.target instanceof Element && !e.target.closest('a,button')) play(el); });
-  el.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === el) { e.preventDefault(); play(el); } });
+  el.querySelector('.replay')?.addEventListener('click', () => play(el));
   el.addEventListener('mouseenter', () => { if (!rm && !runners.get(el)?.busy && runners.has(el) && !el.classList.contains('osc')) play(el); });
 });

@@ -179,8 +179,8 @@ section{position:relative}
 .card h3{font-size:clamp(24px,2.3vw,30px)}
 .card p{margin:0;font-size:15.5px}
 .card code{font-size:.92em;background:var(--cream);border:1.5px solid var(--ink);border-radius:6px;padding:0 5px;white-space:nowrap}
-.card .replay{position:absolute;right:14px;top:14px;font:700 11px var(--mono);opacity:0;transition:opacity .2s;padding:3px 8px;border:2px solid var(--ink);border-radius:99px;background:var(--y)}
-.card:hover .replay{opacity:1}
+.replay{position:absolute;right:14px;top:14px;z-index:1;color:var(--ink);cursor:pointer;font:700 11px var(--mono);opacity:0;transition:opacity .2s;padding:3px 8px;border:2px solid var(--ink);border-radius:99px;background:var(--y)}
+.card:hover .replay,.osc:hover .replay,.replay:focus-visible{opacity:1}
 .c-menu{grid-column:span 2;grid-row:span 2;background:var(--y)}
 .c-term{grid-column:span 2}
 .c-run{grid-column:span 2}

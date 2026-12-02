@@ -5,9 +5,10 @@ const fmt = (min: number) => {
   return `${h % 12 || 12}:${mm} ${h < 12 ? 'AM' : 'PM'}`;
 };
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
+const ASLEEP_AT = 0.36;
 const caps: [number, string][] = [
   [0, 'You start a big download and go to bed.'],
-  [0.22, 'Twenty minutes later, the left computer goes to sleep. Its download stops.'],
+  [ASLEEP_AT, 'Two hours later, the left computer goes to sleep. Its download stops.'],
   [0.5, 'The right one has a full cup in the menu bar. It keeps going.'],
   [0.88, 'Morning. One download is done. The other is stuck at 38%.'],
 ];
@@ -23,9 +24,9 @@ const storyUpdate = () => {
   const t = 23 * 60 + 58 + p * 400;
   const leftPct = Math.round(Math.min(p / 0.34, 1) * 38);
   const s = clamp((p - 0.3) / 0.12);
-  paint(off, leftPct, s > 0.5 ? 'Download paused · 38%' : `Downloading… ${leftPct}%`);
+  paint(off, leftPct, p >= ASLEEP_AT ? 'Download paused · 38%' : `Downloading… ${leftPct}%`);
   $('.sleep', off).style.opacity = String(s);
-  $('.clk', off).textContent = fmt(Math.min(t, 23 * 60 + 58 + 0.36 * 400));
+  $('.clk', off).textContent = fmt(Math.min(t, 23 * 60 + 58 + ASLEEP_AT * 400));
   const rightPct = Math.round(Math.min(p / 0.86, 1) * 100);
   on.classList.toggle('done', rightPct >= 100);
   paint(on, rightPct, rightPct >= 100 ? 'Download complete ✓' : `Downloading… ${rightPct}%`);

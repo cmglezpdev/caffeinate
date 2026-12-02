@@ -5,8 +5,8 @@
       <p>Choose how long the computer stays awake: until you turn it off, for a while, until a time, or while a command runs. Click any card to replay it.</p>
     </div>
     <div class="bento">
-      <article class="card c-menu" data-demo="menu" tabindex="0">
-        <span class="replay">replay ↻</span>
+      <article class="card c-menu" data-demo="menu">
+        <button type="button" class="replay" aria-label="Replay: A cup in the menu bar">replay ↻</button>
         <h3>A cup in the menu bar</h3>
         <p>Empty cup: your computer can sleep. Full, steaming cup: it stays awake. Click it and pick how long.</p>
         <div class="demo stage">
@@ -29,15 +29,15 @@
         </div>
       </article>
 
-      <article class="card c-term" data-demo="term" tabindex="0">
-        <span class="replay">replay ↻</span>
+      <article class="card c-term" data-demo="term">
+        <button type="button" class="replay" aria-label="Replay: caff, the CLI">replay ↻</button>
         <h3><code style="font-size:.8em">caff</code>, the CLI</h3>
         <p>No app needed. <code>caff for 40m</code>, <code>1h</code> or <code>2h30m</code>. <code>caff on</code> runs until Ctrl-C.</p>
         <div class="demo term"><div class="tbar"><i></i><i></i><i></i></div><div class="tb"></div></div>
       </article>
 
-      <article class="card c-until" data-demo="until" tabindex="0">
-        <span class="replay">replay ↻</span>
+      <article class="card c-until" data-demo="until">
+        <button type="button" class="replay" aria-label="Replay: Until a time">replay ↻</button>
         <h3>Until a time</h3>
         <p>Pick an hour from <b>Until ▸</b> or run <code>caff until 18:00</code>. A time that has passed means tomorrow.</p>
         <div class="demo">
@@ -52,8 +52,8 @@
         </div>
       </article>
 
-      <article class="card c-disp" data-demo="disp" tabindex="0">
-        <span class="replay">replay ↻</span>
+      <article class="card c-disp" data-demo="disp">
+        <button type="button" class="replay" aria-label="Replay: Screen on, too">replay ↻</button>
         <h3>Screen on, too</h3>
         <p>The screen can still turn off. Check <b>Also Keep Display On</b>, or add <code>--display</code>.</p>
         <div class="demo">
@@ -63,15 +63,15 @@
         </div>
       </article>
 
-      <article class="card c-run" data-demo="run" tabindex="0">
-        <span class="replay">replay ↻</span>
+      <article class="card c-run" data-demo="run">
+        <button type="button" class="replay" aria-label="Replay: Wrap any command">replay ↻</button>
         <h3>Wrap any command</h3>
         <p><code>caff run -- make</code> keeps awake while <code>make</code> runs, then exits with its exit code. Scripts and CI see the real result.</p>
         <div class="demo term"><div class="tbar"><i></i><i></i><i></i></div><div class="tb"></div></div>
       </article>
 
-      <article class="card c-os" data-demo="os" tabindex="0">
-        <span class="replay">replay ↻</span>
+      <article class="card c-os" data-demo="os">
+        <button type="button" class="replay" aria-label="Replay: macOS · Windows · Linux">replay ↻</button>
         <h3>macOS · Windows · Linux</h3>
         <p>Menu bar on macOS, system tray on Windows and Linux.</p>
         <div class="demo">

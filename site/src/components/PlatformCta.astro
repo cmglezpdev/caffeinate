@@ -7,9 +7,10 @@ interface Props { platform: Platform; os: Os; card?: boolean }
 const { platform, os, card = false } = Astro.props;
 const Tag = card ? 'article' : 'div';
 ---
-<Tag class={card ? 'osc' : 'cta platform-variant'} data-os={card ? os : undefined} data-platform={os} data-demo={card ? 'walk' : undefined} data-typed={card ? platform.typed : undefined} tabindex={card ? '0' : undefined}>
+<Tag class={card ? 'osc' : 'cta platform-variant'} data-os={card ? os : undefined} data-platform={os} data-demo={card ? 'walk' : undefined} data-typed={card ? platform.typed : undefined}>
   {card ? <>
     <span class="youtag">Your system</span>
+    <button type="button" class="replay" aria-label={`Replay the ${platform.label} install`}>replay ↻</button>
     <div class="hd"><svg viewBox="0 0 24 24" aria-hidden="true" set:html={glyphs[os]} /><div><h3>{platform.label}</h3><small>{platform.arch}</small></div></div>
   </> : <div class="cta-label">Install on {platform.label} <small>{platform.arch}</small></div>}
   <InstallCommand command={platform.command} big={!card} />

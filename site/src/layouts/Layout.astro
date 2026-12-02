@@ -21,7 +21,9 @@ const description = 'Caffeinate keeps your computer awake while a build, a downl
         const params = new URLSearchParams(location.search);
         const override = params.get('os');
         const platform = (navigator.userAgentData?.platform || navigator.userAgent || '').toLowerCase();
-        document.documentElement.dataset.os = ['mac', 'windows', 'linux'].includes(override) ? override : /mac|iphone|ipad/.test(platform) ? 'mac' : /win/.test(platform) ? 'windows' : /linux|x11|cros|android/.test(platform) ? 'linux' : 'mac';
+        const detected = /mac|iphone|ipad/.test(platform) ? 'mac' : /win/.test(platform) ? 'windows' : /linux|x11|cros|chrome os|chromium os|android/.test(platform) ? 'linux' : 'mac';
+        document.documentElement.dataset.detectedOs = detected;
+        document.documentElement.dataset.os = ['mac', 'windows', 'linux'].includes(override) ? override : detected;
         document.documentElement.classList.toggle('rm', params.get('rm') === '1' || matchMedia('(prefers-reduced-motion: reduce)').matches);
       })();
     </script>
@@ -31,7 +33,7 @@ const description = 'Caffeinate keeps your computer awake while a build, a downl
 <script>
   import '../scripts/icons';
   import { isOs } from '../data/platforms';
-  const detected = document.documentElement.dataset.os;
+  const detected = document.documentElement.dataset.detectedOs;
   function updateSelection() {
     const os = document.documentElement.dataset.os;
     document.querySelectorAll<HTMLButtonElement>('.seg button').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.os === os)));
