@@ -119,15 +119,21 @@ const play = (el: HTMLElement) => {
   demos[el.dataset.demo ?? ''](el, w).catch((e) => { if (e !== STOP) throw e; }).finally(() => { if (id === r.id) r.busy = false; });
 };
 const cards = $$('[data-demo]');
-let io: IntersectionObserver | undefined, observedWidth = 0;
+const inBand = new Set<Element>();
+let io: IntersectionObserver | undefined, observedHeight = 0;
 const observeMiddleBand = () => {
-  if (innerWidth === observedWidth) return;
-  observedWidth = innerWidth;
+  if (innerHeight === observedHeight) return;
+  observedHeight = innerHeight;
   io?.disconnect();
   // Percentage root margins resolve against the width in some engines, so use pixels.
   const band = Math.round(innerHeight * 0.35);
   io = new IntersectionObserver((entries) => {
-    entries.forEach((en) => { if (en.isIntersecting && en.target instanceof HTMLElement && !runners.get(en.target)?.busy) play(en.target); });
+    entries.forEach((en) => {
+      if (!en.isIntersecting) { inBand.delete(en.target); return; }
+      if (inBand.has(en.target)) return;
+      inBand.add(en.target);
+      if (en.target instanceof HTMLElement && !runners.get(en.target)?.busy) play(en.target);
+    });
   }, { rootMargin: `-${band}px 0px -${band}px 0px` });
   cards.forEach((el) => io?.observe(el));
 };
