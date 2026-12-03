@@ -10,6 +10,12 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  # PR runs share a group per ref, so a new push cancels the old run. Every other
+  # run gets a group of its own, so no tag release or manual run is ever dropped.
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   install:
     strategy:
