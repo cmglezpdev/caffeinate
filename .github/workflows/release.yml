@@ -14,9 +14,10 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  # Cancel superseded PR runs only. A tag release must never stop halfway.
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  # PR runs share a group per ref, so a new push cancels the old run. Every other
+  # run gets a group of its own, so no tag release or manual run is ever dropped.
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
 
 jobs:
   build:
