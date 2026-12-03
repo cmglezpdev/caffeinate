@@ -7,11 +7,11 @@ mod updates;
 mod window;
 
 use caffeinate_core::{
-    ClockFormat, Command, Engine, Inhibitor, Session, State, Until, clock_format,
+    ClockFormat, Command, Engine, Inhibitor, PowerAction, Session, State, Until, clock_format,
 };
 use caffeinate_desktop::{
     install::{Method, directory_label, install, installed},
-    model::{Action, CliTool, Item, MenuModel, MenuState, menu_model},
+    model::{Action, CliTool, Item, MenuModel, MenuState, menu_model, power_action_due},
     settings::Settings,
 };
 use chrono::Local;
@@ -84,6 +84,7 @@ impl CliSource {
 
 struct Controller {
     engine: Engine<Inhibitor>,
+    then: Option<PowerAction>,
     settings: Settings,
     settings_path: PathBuf,
     launch_at_login: bool,
@@ -197,6 +198,7 @@ impl Controller {
         menu_model(
             &MenuState {
                 session: self.engine.state(),
+                then: self.then,
                 launch_at_login: self.launch_at_login,
                 cli: self.cli.clone(),
                 update: self.updates.as_ref().map(Updates::status),
@@ -318,6 +320,39 @@ impl Controller {
             .map_err(|error| error.to_string())
     }
 
+    fn tick(&mut self, app: &tauri::AppHandle) {
+        let before = self.engine.state();
+        let now = Local::now();
+        let _ = self.engine.apply(Command::Tick, now);
+        if let State::Active(Session {
+            until: Until::At(at),
+            ..
+        }) = before
+            && self.engine.state() == State::Idle
+        {
+            let action = self.then.take();
+            if power_action_due(at, now)
+                && let Some(action) = action
+            {
+                let app = app.clone();
+                std::thread::spawn(move || {
+                    if let Err(error) = action.run() {
+                        let error = format!("could not {}: {error}", action.label().to_lowercase());
+                        let handle = app.clone();
+                        if let Err(error) = app.run_on_main_thread(move || {
+                            let state = handle.state::<Mutex<Controller>>();
+                            let mut controller = state.lock().expect("controller lock");
+                            controller.error = Some(error);
+                            controller.refresh(&handle);
+                        }) {
+                            eprintln!("power action failed: {error}");
+                        }
+                    }
+                });
+            }
+        }
+    }
+
     fn toggle_keep_display_on(&mut self) -> Result<(), String> {
         self.settings.keep_display_on = !self.settings.keep_display_on;
         let saved = self
@@ -375,13 +410,23 @@ impl Controller {
             Action::For(preset) => self.start(Until::At(now + preset.delta())),
             Action::OpenCustom => self.open_custom(app),
             Action::Until(at) => self.start(Until::At(at)),
-            Action::Stop => self.stop(),
+            Action::Then(action) => {
+                self.then = action;
+                Ok(())
+            }
+            Action::Stop => {
+                self.then = None;
+                self.stop()
+            }
             Action::ToggleLaunchAtLogin => self.toggle_launch_at_login(app),
             Action::ToggleKeepDisplayOn => self.toggle_keep_display_on(),
             Action::InstallCli => self.install_cli(),
             Action::CheckForUpdates => self.update(|updates| updates.check(app, report(app))),
             Action::DownloadUpdate => self.update(|updates| updates.download(report(app))),
-            Action::InstallUpdate => self.update(|updates| updates.install(report(app))),
+            Action::InstallUpdate => {
+                self.then = None;
+                self.update(|updates| updates.install(report(app)))
+            }
             Action::Quit => {
                 let _ = self.stop();
                 app.exit(0);
@@ -532,6 +577,7 @@ fn main() {
             let cli_source = CliSource::find(app.handle());
             let mut controller = Controller {
                 engine: Engine::new(Inhibitor),
+                then: None,
                 settings: Settings::load(&settings_path),
                 settings_path,
                 launch_at_login: app.autolaunch().is_enabled().unwrap_or(false),
@@ -579,7 +625,7 @@ fn main() {
                         .run_on_main_thread(move || {
                             let state = app.state::<Mutex<Controller>>();
                             let mut controller = state.lock().expect("controller lock");
-                            let _ = controller.engine.apply(Command::Tick, Local::now());
+                            controller.tick(&app);
                             controller.refresh(&app);
                         })
                         .is_err()
