@@ -414,7 +414,10 @@ impl Controller {
                 self.then = action;
                 Ok(())
             }
-            Action::Stop => self.stop(),
+            Action::Stop => {
+                self.then = None;
+                self.stop()
+            }
             Action::ToggleLaunchAtLogin => self.toggle_launch_at_login(app),
             Action::ToggleKeepDisplayOn => self.toggle_keep_display_on(),
             Action::InstallCli => self.install_cli(),
