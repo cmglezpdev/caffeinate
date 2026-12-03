@@ -16,7 +16,7 @@ use caffeinate_desktop::{
 };
 use chrono::Local;
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     path::PathBuf,
     sync::{Arc, Mutex},
     time::Duration,
@@ -28,6 +28,7 @@ use tauri::{
 };
 use tauri_plugin_autostart::ManagerExt;
 use updates::{Next, Outcome, Updates};
+use window::Window;
 
 enum NativeItem {
     Plain(MenuItem<tauri::Wry>),
@@ -98,7 +99,7 @@ struct Controller {
     entries: HashMap<String, NativeEntry>,
     /// The cup the tray shows. It lags `model.active` while an icon update fails.
     icon_active: bool,
-    opening_custom: bool,
+    opening_windows: HashSet<Window>,
     /// Dropping it stops the steam.
     steam: Option<Arc<()>>,
 }
@@ -408,7 +409,7 @@ impl Controller {
         let result = match action {
             Action::Indefinite => self.start(Until::Indefinite),
             Action::For(preset) => self.start(Until::At(now + preset.delta())),
-            Action::OpenCustom => self.open_custom(app),
+            Action::OpenCustom => self.open_window(app, Window::Custom),
             Action::Until(at) => self.start(Until::At(at)),
             Action::Then(action) => {
                 self.then = action;
@@ -565,7 +566,7 @@ fn main() {
             window::start_custom,
             window::add_duration,
             window::remove_duration,
-            window::close_custom,
+            window::close_window,
         ])
         .setup(|app| {
             #[cfg(target_os = "macos")]
@@ -589,7 +590,7 @@ fn main() {
                 model: MenuModel::default(),
                 entries: HashMap::new(),
                 icon_active: false,
-                opening_custom: false,
+                opening_windows: HashSet::new(),
                 steam: None,
             };
             controller.model = controller.render();
