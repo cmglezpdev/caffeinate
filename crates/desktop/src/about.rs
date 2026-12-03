@@ -1,5 +1,5 @@
 use crate::model::UpdateStatus;
-use serde::{Deserialize, Serialize, Serializer};
+use serde::{Deserialize, Serialize};
 
 pub struct Link {
     pub label: &'static str,
@@ -65,38 +65,35 @@ pub enum UpdateStep {
     Install,
 }
 
+#[derive(Serialize, Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Button {
+    pub label: &'static str,
+    pub step: UpdateStep,
+}
+
 #[derive(Serialize)]
 pub struct UpdateView {
     pub text: String,
-    #[serde(serialize_with = "serialize_button")]
-    pub button: Option<(&'static str, UpdateStep)>,
-}
-
-fn serialize_button<S: Serializer>(
-    button: &Option<(&'static str, UpdateStep)>,
-    serializer: S,
-) -> Result<S::Ok, S::Error> {
-    #[derive(Serialize)]
-    struct Button {
-        label: &'static str,
-        step: UpdateStep,
-    }
-    button
-        .map(|(label, step)| Button { label, step })
-        .serialize(serializer)
+    pub button: Option<Button>,
 }
 
 pub fn update_view(status: &UpdateStatus, session_active: bool) -> UpdateView {
     let (text, button) = match status {
         UpdateStatus::Idle => (
             String::new(),
-            Some(("Check for Updates", UpdateStep::Check)),
+            Some(Button {
+                label: "Check for Updates",
+                step: UpdateStep::Check,
+            }),
         ),
         UpdateStatus::Checking => ("Checking for updates…".into(), None),
         UpdateStatus::UpToDate => ("Caffeinate is up to date.".into(), None),
         UpdateStatus::Available(version) => (
             format!("Caffeinate {version} is available."),
-            Some(("Download", UpdateStep::Download)),
+            Some(Button {
+                label: "Download",
+                step: UpdateStep::Download,
+            }),
         ),
         UpdateStatus::Downloading { version, percent } => (
             format!("Downloading Caffeinate {version}… {percent}%"),
@@ -108,7 +105,13 @@ pub fn update_view(status: &UpdateStatus, session_active: bool) -> UpdateView {
             if session_active {
                 text.push_str(" Your session ends.");
             }
-            (text, Some(("Install and Restart", UpdateStep::Install)))
+            (
+                text,
+                Some(Button {
+                    label: "Install and Restart",
+                    step: UpdateStep::Install,
+                }),
+            )
         }
         UpdateStatus::Installing(version) => (format!("Installing Caffeinate {version}…"), None),
     };

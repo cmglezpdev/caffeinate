@@ -33,7 +33,7 @@ fn source_code_link_matches_the_package_repository() {
 #[test]
 fn updates_offer_the_next_step_and_explain_the_current_status() {
     use caffeinate_desktop::{
-        about::{UpdateStep, update_view},
+        about::{Button, UpdateStep, update_view},
         model::UpdateStatus,
     };
 
@@ -41,14 +41,20 @@ fn updates_offer_the_next_step_and_explain_the_current_status() {
         (
             UpdateStatus::Idle,
             "",
-            Some(("Check for Updates", UpdateStep::Check)),
+            Some(Button {
+                label: "Check for Updates",
+                step: UpdateStep::Check,
+            }),
         ),
         (UpdateStatus::Checking, "Checking for updates…", None),
         (UpdateStatus::UpToDate, "Caffeinate is up to date.", None),
         (
             UpdateStatus::Available("0.6.0".into()),
             "Caffeinate 0.6.0 is available.",
-            Some(("Download", UpdateStep::Download)),
+            Some(Button {
+                label: "Download",
+                step: UpdateStep::Download,
+            }),
         ),
         (
             UpdateStatus::Downloading {
@@ -61,7 +67,10 @@ fn updates_offer_the_next_step_and_explain_the_current_status() {
         (
             UpdateStatus::Ready("0.6.0".into()),
             "Caffeinate 0.6.0 is ready. Caffeinate closes and opens again.",
-            Some(("Install and Restart", UpdateStep::Install)),
+            Some(Button {
+                label: "Install and Restart",
+                step: UpdateStep::Install,
+            }),
         ),
         (
             UpdateStatus::Installing("0.6.0".into()),
@@ -82,7 +91,7 @@ fn updates_offer_the_next_step_and_explain_the_current_status() {
                 serde_json::to_value(&view).unwrap(),
                 serde_json::json!({
                     "text": expected,
-                    "button": button.map(|(label, step)| serde_json::json!({ "label": label, "step": step })),
+                    "button": button.map(|Button { label, step }| serde_json::json!({ "label": label, "step": step })),
                 }),
             );
         }
