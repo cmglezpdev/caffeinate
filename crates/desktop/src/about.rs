@@ -21,8 +21,8 @@ pub const LINKS: [Link; 5] = [
         icon: "linkedin",
     },
     Link {
-        label: "X / Twitter",
-        url: "https://twitter.com/cmglezpdev",
+        label: "X",
+        url: "https://x.com/cmglezpdev",
         icon: "x",
     },
     Link {
