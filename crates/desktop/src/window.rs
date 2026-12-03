@@ -203,6 +203,7 @@ pub(crate) struct AboutLinkView {
 #[derive(Serialize)]
 pub(crate) struct AboutView {
     name: String,
+    icon: &'static str,
     version: String,
     tagline: &'static str,
     copyright: &'static str,
@@ -213,6 +214,7 @@ pub(crate) struct AboutView {
 pub(crate) fn about_view(app: tauri::AppHandle) -> AboutView {
     AboutView {
         name: app.package_info().name.clone(),
+        icon: include_str!("../icons/icon.svg"),
         version: app.package_info().version.to_string(),
         tagline: env!("CARGO_PKG_DESCRIPTION"),
         copyright: about::COPYRIGHT,

@@ -27,11 +27,3 @@ fn source_code_link_matches_the_package_repository() {
         .unwrap();
     assert_eq!(source.url, env!("CARGO_PKG_REPOSITORY"));
 }
-
-#[test]
-fn about_icon_matches_the_app_icon() {
-    assert_eq!(
-        include_bytes!("../dist/icon.svg"),
-        include_bytes!("../icons/icon.svg"),
-    );
-}

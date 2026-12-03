@@ -24,6 +24,7 @@ async function openLink(index) {
 }
 
 function render(view) {
+  byId("icon").src = `data:image/svg+xml,${encodeURIComponent(view.icon)}`;
   byId("name").textContent = view.name;
   byId("version").textContent = `Version ${view.version}`;
   byId("tagline").textContent = view.tagline;
