@@ -73,7 +73,7 @@ byId("add-form").addEventListener("submit", async (event) => {
 });
 
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape") invoke("close_custom");
+  if (event.key === "Escape") invoke("close_window");
 });
 
 invoke("custom_view").then(render);

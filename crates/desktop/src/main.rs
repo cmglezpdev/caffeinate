@@ -16,7 +16,7 @@ use caffeinate_desktop::{
 };
 use chrono::Local;
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     path::PathBuf,
     sync::{Arc, Mutex},
     time::Duration,
@@ -28,6 +28,7 @@ use tauri::{
 };
 use tauri_plugin_autostart::ManagerExt;
 use updates::{Next, Outcome, Updates};
+use window::Window;
 
 enum NativeItem {
     Plain(MenuItem<tauri::Wry>),
@@ -98,7 +99,7 @@ struct Controller {
     entries: HashMap<String, NativeEntry>,
     /// The cup the tray shows. It lags `model.active` while an icon update fails.
     icon_active: bool,
-    opening_custom: bool,
+    opening_windows: HashSet<Window>,
     /// Dropping it stops the steam.
     steam: Option<Arc<()>>,
 }
@@ -408,7 +409,8 @@ impl Controller {
         let result = match action {
             Action::Indefinite => self.start(Until::Indefinite),
             Action::For(preset) => self.start(Until::At(now + preset.delta())),
-            Action::OpenCustom => self.open_custom(app),
+            Action::OpenCustom => self.open_window(app, Window::Custom),
+            Action::OpenAbout => self.open_window(app, Window::About),
             Action::Until(at) => self.start(Until::At(at)),
             Action::Then(action) => {
                 self.then = action;
@@ -452,6 +454,9 @@ fn finish_update(app: &tauri::AppHandle, outcome: Outcome) {
         match next {
             Next::Nothing => {}
             Next::Show(prompt) => {
+                if !prompt.is_error() && handle.get_webview_window("about").is_some() {
+                    return;
+                }
                 let app = handle.clone();
                 prompt.show(&handle, move |action| {
                     let handle = app.clone();
@@ -559,13 +564,18 @@ fn main() {
         .plugin(tauri_plugin_single_instance::init(|_, _, _| {}))
         .plugin(tauri_plugin_autostart::Builder::new().build())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
             window::custom_view,
             window::start_custom,
             window::add_duration,
             window::remove_duration,
-            window::close_custom,
+            window::close_window,
+            window::about_view,
+            window::about_update,
+            window::update,
+            window::open_link,
         ])
         .setup(|app| {
             #[cfg(target_os = "macos")]
@@ -589,7 +599,7 @@ fn main() {
                 model: MenuModel::default(),
                 entries: HashMap::new(),
                 icon_active: false,
-                opening_custom: false,
+                opening_windows: HashSet::new(),
                 steam: None,
             };
             controller.model = controller.render();
