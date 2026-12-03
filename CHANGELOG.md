@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/cmglezpdev/caffeinate/compare/v0.4.0...v0.5.0) (2026-12-03)
+
+
+### Features
+
+* **desktop:** sleep, restart, or shut down when a timed session ends ([#25](https://github.com/cmglezpdev/caffeinate/issues/25)) ([a04a927](https://github.com/cmglezpdev/caffeinate/commit/a04a927f3f746b71c44d450b4d5a42237d3cd8db))
+
 ## [0.4.0](https://github.com/cmglezpdev/caffeinate/compare/v0.3.0...v0.4.0) (2026-12-02)
 
 
