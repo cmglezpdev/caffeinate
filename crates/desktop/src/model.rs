@@ -7,6 +7,7 @@ pub enum Action {
     Indefinite,
     For(Preset),
     OpenCustom,
+    OpenAbout,
     Until(DateTime<Local>),
     Then(Option<PowerAction>),
     Stop,
@@ -230,6 +231,7 @@ pub fn menu_model(
             label: "Settings".into(),
             items: preferences,
         },
+        entry("About Caffeinate", Action::OpenAbout, true),
         entry("Quit Caffeinate", Action::Quit, true),
     ];
     MenuModel { active, items }

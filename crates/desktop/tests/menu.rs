@@ -602,3 +602,29 @@ fn update_item_offers_the_next_step() {
     }
     assert_eq!(item(None), None);
 }
+
+#[test]
+fn about_opens_from_the_tray_immediately_before_quit() {
+    let m = model(State::Idle, ClockFormat::TwelveHour);
+    let quit = m
+        .items
+        .iter()
+        .position(|item| {
+            matches!(
+                item,
+                Item::Entry {
+                    action: Some(Action::Quit),
+                    ..
+                }
+            )
+        })
+        .expect("Quit Caffeinate item");
+    assert_eq!(
+        m.items[quit - 1],
+        Item::Entry {
+            label: "About Caffeinate".into(),
+            action: Some(Action::OpenAbout),
+            enabled: true,
+        },
+    );
+}

@@ -1,6 +1,7 @@
 use crate::Controller;
 use caffeinate_core::Until;
 use caffeinate_desktop::{
+    about,
     custom::{parse_until, time_example},
     preset::Preset,
 };
@@ -8,34 +9,40 @@ use chrono::Local;
 use serde::Serialize;
 use std::sync::Mutex;
 use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
+use tauri_plugin_opener::OpenerExt;
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub(crate) enum Window {
     Custom,
+    About,
 }
 
 impl Window {
     fn label(self) -> &'static str {
         match self {
             Self::Custom => "custom",
+            Self::About => "about",
         }
     }
 
     fn page(self) -> &'static str {
         match self {
             Self::Custom => "index.html",
+            Self::About => "about.html",
         }
     }
 
     fn title(self) -> &'static str {
         match self {
             Self::Custom => "Caffeinate",
+            Self::About => "About Caffeinate",
         }
     }
 
     fn size(self) -> (f64, f64) {
         match self {
             Self::Custom => (320.0, 400.0),
+            Self::About => (340.0, 470.0),
         }
     }
 }
@@ -185,4 +192,46 @@ pub(crate) fn remove_duration(
 #[tauri::command]
 pub(crate) fn close_window(window: tauri::WebviewWindow) -> Result<(), String> {
     window.close().map_err(|error| error.to_string())
+}
+
+#[derive(Serialize)]
+pub(crate) struct AboutLinkView {
+    label: &'static str,
+    icon: &'static str,
+}
+
+#[derive(Serialize)]
+pub(crate) struct AboutView {
+    name: String,
+    version: String,
+    tagline: &'static str,
+    copyright: &'static str,
+    links: Vec<AboutLinkView>,
+}
+
+#[tauri::command]
+pub(crate) fn about_view(app: tauri::AppHandle) -> AboutView {
+    AboutView {
+        name: app.package_info().name.clone(),
+        version: app.package_info().version.to_string(),
+        tagline: env!("CARGO_PKG_DESCRIPTION"),
+        copyright: about::COPYRIGHT,
+        links: about::LINKS
+            .iter()
+            .map(|link| AboutLinkView {
+                label: link.label,
+                icon: link.icon,
+            })
+            .collect(),
+    }
+}
+
+#[tauri::command]
+pub(crate) fn open_link(app: tauri::AppHandle, index: usize) -> Result<(), String> {
+    let link = about::LINKS
+        .get(index)
+        .ok_or_else(|| "Unknown link".to_string())?;
+    app.opener()
+        .open_url(link.url, None::<&str>)
+        .map_err(|error| error.to_string())
 }

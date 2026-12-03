@@ -410,6 +410,7 @@ impl Controller {
             Action::Indefinite => self.start(Until::Indefinite),
             Action::For(preset) => self.start(Until::At(now + preset.delta())),
             Action::OpenCustom => self.open_window(app, Window::Custom),
+            Action::OpenAbout => self.open_window(app, Window::About),
             Action::Until(at) => self.start(Until::At(at)),
             Action::Then(action) => {
                 self.then = action;
@@ -560,6 +561,7 @@ fn main() {
         .plugin(tauri_plugin_single_instance::init(|_, _, _| {}))
         .plugin(tauri_plugin_autostart::Builder::new().build())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
             window::custom_view,
@@ -567,6 +569,8 @@ fn main() {
             window::add_duration,
             window::remove_duration,
             window::close_window,
+            window::about_view,
+            window::open_link,
         ])
         .setup(|app| {
             #[cfg(target_os = "macos")]
