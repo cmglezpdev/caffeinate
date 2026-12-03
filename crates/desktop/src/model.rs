@@ -31,6 +31,7 @@ pub enum CliTool {
 pub enum UpdateStatus {
     Idle,
     Checking,
+    UpToDate,
     Available(String),
     Downloading { version: String, percent: u8 },
     Ready(String),
@@ -155,7 +156,9 @@ pub fn menu_model(
     preferences.push(Item::Separator);
     preferences.push(disabled(format!("Version {}", env!("CARGO_PKG_VERSION"))));
     preferences.extend(state.update.as_ref().map(|update| match update {
-        UpdateStatus::Idle => entry("Check for Updates", Action::CheckForUpdates, true),
+        UpdateStatus::Idle | UpdateStatus::UpToDate => {
+            entry("Check for Updates", Action::CheckForUpdates, true)
+        }
         UpdateStatus::Checking => disabled("Checking for Updates…".into()),
         UpdateStatus::Available(version) => entry(
             format!("Download Caffeinate {version}"),

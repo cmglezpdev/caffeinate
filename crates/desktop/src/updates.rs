@@ -18,6 +18,7 @@ pub enum Updates {
     #[default]
     Idle,
     Checking,
+    UpToDate,
     Available(Arc<Update>),
     Downloading(Arc<Update>, Arc<AtomicU8>),
     Ready(Arc<Update>, Arc<Vec<u8>>),
@@ -54,6 +55,7 @@ impl Updates {
         match self {
             Self::Idle => UpdateStatus::Idle,
             Self::Checking => UpdateStatus::Checking,
+            Self::UpToDate => UpdateStatus::UpToDate,
             Self::Available(update) => UpdateStatus::Available(update.version.clone()),
             Self::Downloading(update, percent) => UpdateStatus::Downloading {
                 version: update.version.clone(),
@@ -65,7 +67,7 @@ impl Updates {
     }
 
     pub fn check(&mut self, app: &tauri::AppHandle, report: impl FnOnce(Outcome) + Send + 'static) {
-        if !matches!(self, Self::Idle) {
+        if !matches!(self, Self::Idle | Self::UpToDate) {
             return;
         }
         *self = Self::Checking;
@@ -116,7 +118,10 @@ impl Updates {
 
     pub fn finish(&mut self, outcome: Outcome, current: &str, session_active: bool) -> Next {
         match (std::mem::take(self), outcome) {
-            (Self::Checking, Outcome::Checked(Ok(None))) => Next::Show(Prompt::up_to_date(current)),
+            (Self::Checking, Outcome::Checked(Ok(None))) => {
+                *self = Self::UpToDate;
+                Next::Show(Prompt::up_to_date(current))
+            }
             (Self::Checking, Outcome::Checked(Ok(Some(update)))) => {
                 let prompt = Prompt::available(&update);
                 *self = Self::Available(update);
@@ -181,6 +186,10 @@ pub struct Prompt {
 }
 
 impl Prompt {
+    pub fn is_error(&self) -> bool {
+        matches!(self.kind, MessageDialogKind::Error)
+    }
+
     fn up_to_date(current: &str) -> Self {
         Self {
             title: "Caffeinate is up to date".into(),

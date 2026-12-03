@@ -454,6 +454,9 @@ fn finish_update(app: &tauri::AppHandle, outcome: Outcome) {
         match next {
             Next::Nothing => {}
             Next::Show(prompt) => {
+                if !prompt.is_error() && handle.get_webview_window("about").is_some() {
+                    return;
+                }
                 let app = handle.clone();
                 prompt.show(&handle, move |action| {
                     let handle = app.clone();
@@ -570,6 +573,8 @@ fn main() {
             window::remove_duration,
             window::close_window,
             window::about_view,
+            window::about_update,
+            window::update,
             window::open_link,
         ])
         .setup(|app| {

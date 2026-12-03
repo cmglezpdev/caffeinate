@@ -68,4 +68,41 @@ document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") invoke("close_window").catch(showError);
 });
 
-invoke("about_view").then(render).catch(showError);
+function renderUpdate(view) {
+  byId("about-update").hidden = view === null;
+  if (view === null) return;
+  byId("update-text").textContent = view.text;
+  const button = byId("update-button");
+  button.hidden = view.button === null;
+  button.textContent = view.button?.label ?? "";
+  button.classList.toggle("primary", view.button?.step === "download" || view.button?.step === "install");
+  button.onclick = view.button ? () => runUpdate(view.button.step) : null;
+}
+
+async function refreshUpdate() {
+  renderUpdate(await invoke("about_update"));
+}
+
+async function runUpdate(step) {
+  byId("about-error").textContent = "";
+  try {
+    await invoke("update", { step });
+    await refreshUpdate();
+  } catch (error) {
+    showError(error);
+  }
+}
+
+async function load() {
+  try {
+    render(await invoke("about_view"));
+    await refreshUpdate();
+    await runUpdate("check");
+  } catch (error) {
+    showError(error);
+  }
+  const poll = setInterval(() => refreshUpdate().catch(showError), 1000);
+  window.addEventListener("pagehide", () => clearInterval(poll), { once: true });
+}
+
+load();

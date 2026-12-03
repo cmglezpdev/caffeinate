@@ -1,8 +1,9 @@
 use crate::Controller;
-use caffeinate_core::Until;
+use caffeinate_core::{State, Until};
 use caffeinate_desktop::{
-    about,
+    about::{self, UpdateStep, UpdateView},
     custom::{parse_until, time_example},
+    model::Action,
     preset::Preset,
 };
 use chrono::Local;
@@ -42,7 +43,7 @@ impl Window {
     fn size(self) -> (f64, f64) {
         match self {
             Self::Custom => (320.0, 400.0),
-            Self::About => (340.0, 470.0),
+            Self::About => (340.0, 620.0),
         }
     }
 }
@@ -250,4 +251,32 @@ pub(crate) fn open_link(app: tauri::AppHandle, section: usize, link: usize) -> R
     app.opener()
         .open_url(link.url, None::<&str>)
         .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub(crate) fn about_update(state: tauri::State<'_, Mutex<Controller>>) -> Option<UpdateView> {
+    let controller = state.lock().expect("controller lock");
+    controller.updates.as_ref().map(|updates| {
+        about::update_view(
+            &updates.status(),
+            matches!(controller.engine.state(), State::Active(_)),
+        )
+    })
+}
+
+#[tauri::command]
+pub(crate) fn update(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, Mutex<Controller>>,
+    step: UpdateStep,
+) {
+    let action = match step {
+        UpdateStep::Check => Action::CheckForUpdates,
+        UpdateStep::Download => Action::DownloadUpdate,
+        UpdateStep::Install => Action::InstallUpdate,
+    };
+    state
+        .lock()
+        .expect("controller lock")
+        .dispatch(action, &app);
 }

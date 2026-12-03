@@ -566,6 +566,11 @@ fn update_item_offers_the_next_step() {
             "Check for Updates",
             Some(Action::CheckForUpdates),
         ),
+        (
+            UpdateStatus::UpToDate,
+            "Check for Updates",
+            Some(Action::CheckForUpdates),
+        ),
         (UpdateStatus::Checking, "Checking for Updates…", None),
         (
             UpdateStatus::Available(version()),
