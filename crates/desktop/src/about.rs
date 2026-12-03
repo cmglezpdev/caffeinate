@@ -4,7 +4,7 @@ pub struct Link {
     pub icon: &'static str,
 }
 
-pub const LINKS: [Link; 6] = [
+pub const LINKS: [Link; 5] = [
     Link {
         label: "Source code",
         url: "https://github.com/cmglezpdev/caffeinate",
@@ -29,11 +29,6 @@ pub const LINKS: [Link; 6] = [
         label: "Website",
         url: "https://cmglezp.dev",
         icon: "globe",
-    },
-    Link {
-        label: "Email",
-        url: "mailto:cmglezpdev@gmail.com",
-        icon: "mail",
     },
 ];
 
