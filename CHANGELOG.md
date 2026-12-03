@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/cmglezpdev/caffeinate/compare/v0.5.0...v0.6.0) (2026-12-03)
+
+
+### Features
+
+* **desktop:** add an About window ([#27](https://github.com/cmglezpdev/caffeinate/issues/27)) ([8bd11f7](https://github.com/cmglezpdev/caffeinate/commit/8bd11f7d5a8325646b463c77246e1e0914f6d95b))
+
 ## [0.5.0](https://github.com/cmglezpdev/caffeinate/compare/v0.4.0...v0.5.0) (2026-12-03)
 
 
