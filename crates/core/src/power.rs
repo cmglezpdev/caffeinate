@@ -55,13 +55,17 @@ impl PowerAction {
 
     #[cfg(not(any(target_os = "macos", target_os = "windows")))]
     pub fn run(self) -> io::Result<()> {
+        // Without a TTY, systemctl ignores inhibitor locks unless told otherwise.
         run_command(
             "systemctl",
-            &[match self {
-                Self::Sleep => "suspend",
-                Self::Restart => "reboot",
-                Self::ShutDown => "poweroff",
-            }],
+            &[
+                "--check-inhibitors=yes",
+                match self {
+                    Self::Sleep => "suspend",
+                    Self::Restart => "reboot",
+                    Self::ShutDown => "poweroff",
+                },
+            ],
         )
     }
 }

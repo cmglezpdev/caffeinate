@@ -423,7 +423,10 @@ impl Controller {
             Action::InstallCli => self.install_cli(),
             Action::CheckForUpdates => self.update(|updates| updates.check(app, report(app))),
             Action::DownloadUpdate => self.update(|updates| updates.download(report(app))),
-            Action::InstallUpdate => self.update(|updates| updates.install(report(app))),
+            Action::InstallUpdate => {
+                self.then = None;
+                self.update(|updates| updates.install(report(app)))
+            }
             Action::Quit => {
                 let _ = self.stop();
                 app.exit(0);
