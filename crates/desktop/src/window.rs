@@ -201,13 +201,19 @@ pub(crate) struct AboutLinkView {
 }
 
 #[derive(Serialize)]
+pub(crate) struct AboutSectionView {
+    title: &'static str,
+    links: Vec<AboutLinkView>,
+}
+
+#[derive(Serialize)]
 pub(crate) struct AboutView {
     name: String,
     icon: &'static str,
     version: String,
     tagline: &'static str,
     copyright: &'static str,
-    links: Vec<AboutLinkView>,
+    sections: Vec<AboutSectionView>,
 }
 
 #[tauri::command]
@@ -218,20 +224,28 @@ pub(crate) fn about_view(app: tauri::AppHandle) -> AboutView {
         version: app.package_info().version.to_string(),
         tagline: env!("CARGO_PKG_DESCRIPTION"),
         copyright: about::COPYRIGHT,
-        links: about::LINKS
+        sections: about::SECTIONS
             .iter()
-            .map(|link| AboutLinkView {
-                label: link.label,
-                icon: link.icon,
+            .map(|section| AboutSectionView {
+                title: section.title,
+                links: section
+                    .links
+                    .iter()
+                    .map(|link| AboutLinkView {
+                        label: link.label,
+                        icon: link.icon,
+                    })
+                    .collect(),
             })
             .collect(),
     }
 }
 
 #[tauri::command]
-pub(crate) fn open_link(app: tauri::AppHandle, index: usize) -> Result<(), String> {
-    let link = about::LINKS
-        .get(index)
+pub(crate) fn open_link(app: tauri::AppHandle, section: usize, link: usize) -> Result<(), String> {
+    let link = about::SECTIONS
+        .get(section)
+        .and_then(|section| section.links.get(link))
         .ok_or_else(|| "Unknown link".to_string())?;
     app.opener()
         .open_url(link.url, None::<&str>)
