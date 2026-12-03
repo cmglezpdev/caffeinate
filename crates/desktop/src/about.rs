@@ -51,6 +51,11 @@ pub const SECTIONS: [Section; 2] = [
                 url: "https://cmglezp.dev",
                 icon: "user",
             },
+            Link {
+                label: "Email",
+                url: "mailto:carlos@cmglezp.dev",
+                icon: "mail",
+            },
         ],
     },
 ];
