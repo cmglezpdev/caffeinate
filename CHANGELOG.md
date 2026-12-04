@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.1](https://github.com/cmglezpdev/caffeinate/compare/v0.6.0...v0.6.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* **desktop:** center the empty cup in the menu bar ([#30](https://github.com/cmglezpdev/caffeinate/issues/30)) ([66f5208](https://github.com/cmglezpdev/caffeinate/commit/66f520814045038cf94f915d176b7400495b321f))
+
 ## [0.6.0](https://github.com/cmglezpdev/caffeinate/compare/v0.5.0...v0.6.0) (2026-12-03)
 
 
