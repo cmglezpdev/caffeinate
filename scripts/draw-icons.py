@@ -35,7 +35,7 @@ def rows(active, template, frame=0):
                     u, v = x + (dx+.5)/scale, y + (dy+.5)/scale
                     wisp = active and steam(u, v, frame, 2.2)
                     edge = active and not template and steam(u, v, frame, 4.2)
-                    v -= 3 # Room for the steam.
+                    v -= 3 if active else -2 # A full cup leaves room for the steam; an empty one sits centered.
                     # A broad bowl, open rim, curved handle and low saucer.
                     bowl = 6 <= u <= 25 and 10 <= v <= 27 and ((u-15.5)/10)**2 + ((v-15)/13)**2 <= 1.3
                     inner = 8.5 < u < 22.5 and 12.5 < v < 24.5 and ((u-15.5)/7.5)**2 + ((v-15)/10.5)**2 < 1.2
