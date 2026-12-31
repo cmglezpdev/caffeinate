@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.2](https://github.com/cmglezpdev/caffeinate/compare/v0.6.1...v0.6.2) (2026-12-31)
+
+
+### Bug Fixes
+
+* **desktop:** show the current year in the About window ([#32](https://github.com/cmglezpdev/caffeinate/issues/32)) ([655e634](https://github.com/cmglezpdev/caffeinate/commit/655e634932ffae3baf6fce2093c404f59484854c))
+
 ## [0.6.1](https://github.com/cmglezpdev/caffeinate/compare/v0.6.0...v0.6.1) (2026-12-04)
 
 
