@@ -6,7 +6,7 @@ use caffeinate_desktop::{
     model::Action,
     preset::Preset,
 };
-use chrono::Local;
+use chrono::{Datelike, Local};
 use serde::Serialize;
 use std::sync::Mutex;
 use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
@@ -213,7 +213,7 @@ pub(crate) struct AboutView {
     icon: &'static str,
     version: String,
     tagline: &'static str,
-    copyright: &'static str,
+    copyright: String,
     sections: Vec<AboutSectionView>,
 }
 
@@ -224,7 +224,7 @@ pub(crate) fn about_view(app: tauri::AppHandle) -> AboutView {
         icon: include_str!("../icons/icon.svg"),
         version: app.package_info().version.to_string(),
         tagline: env!("CARGO_PKG_DESCRIPTION"),
-        copyright: about::COPYRIGHT,
+        copyright: format!("© {} {}", Local::now().year(), about::AUTHOR),
         sections: about::SECTIONS
             .iter()
             .map(|section| AboutSectionView {

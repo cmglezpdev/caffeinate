@@ -60,7 +60,7 @@ pub const SECTIONS: [Section; 2] = [
     },
 ];
 
-pub const COPYRIGHT: &str = "© 2026 Carlos Manuel Gonzalez Peña";
+pub const AUTHOR: &str = "Carlos Manuel Gonzalez Peña";
 
 #[derive(Deserialize, Serialize, Clone, Copy, PartialEq, Eq, Debug)]
 #[serde(rename_all = "lowercase")]
