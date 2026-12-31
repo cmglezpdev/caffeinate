@@ -4,7 +4,7 @@ import { latestReleaseUrl } from '../data/release';
 <footer>
   <div class="wrap">
     <a class="logo" href="#top"><img src="/icon.svg" alt="">Caffeinate</a>
-    <p>Free and open source. Built with Rust + Tauri.</p>
+    <p>Free and open source. Built with Rust + Tauri.<br>© <span data-current-year>{new Date().getUTCFullYear()}</span> Carlos Manuel Gonzalez Peña</p>
     <nav aria-label="Footer">
       <a href="https://github.com/cmglezpdev/caffeinate">GitHub</a>
       <a href={latestReleaseUrl}>Latest release</a>
@@ -12,3 +12,9 @@ import { latestReleaseUrl } from '../data/release';
     </nav>
   </div>
 </footer>
+<script>
+  // The page is built with the year of the last deploy, so the browser keeps it current.
+  document.querySelectorAll('[data-current-year]').forEach((element) => {
+    element.textContent = String(new Date().getFullYear());
+  });
+</script>
